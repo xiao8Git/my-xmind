@@ -10,15 +10,31 @@ $installed = Join-Path $dir '安装目录'
 $portable = Join-Path $dir '免安装'
 $profilePath = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'Zhitu'
 $setup = (Resolve-Path 'release\windows\Zhitu-Windows-x64-Setup.exe').Path
-$association = 'HKCU:\Software\Classes\.xmind\OpenWithProgids'
-$defaultKey = 'HKCU:\Software\Classes\.xmind'
+$extension = 'Software\Classes\.xmind'
+$association = "$extension\OpenWithProgids"
+$otherHandler = 'Fixture.ExistingXmind'
 $owner = 'HKCU:\Software\Classes\Zhitu.Workbook'
 $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
 if ((Test-Path $owner) -or (Test-Path $profilePath)) {throw 'Unexpected existing installation.'}
 function Get-XmindDefault {
-  if (Test-Path $defaultKey) {return (Get-Item $defaultKey).GetValue('')}
+  # Missing keys and missing values both mean that there is no default.
+  $value = [Microsoft.Win32.Registry]::GetValue("HKEY_CURRENT_USER\$extension", '', $null)
+  return ($value ?? '<absent>')
 }
-$before = [string](Get-XmindDefault)
+function Get-XmindHandlers {
+  $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($association)
+  if ($null -eq $key) { return }
+  try { $key.GetValueNames() } finally { $key.Dispose() }
+}
+function Test-XmindRegistration([bool]$present) {
+  $current = Get-XmindDefault
+  $handlers = @(Get-XmindHandlers)
+  Write-Host "Default before [$before], after [$current]. Open With [$($handlers -join ', ')]."
+  if ($current -cne $before) { throw 'The default .xmind application changed.' }
+  if (($handlers -contains 'Zhitu.Workbook') -ne $present) { throw 'Unexpected Zhitu Open With registration.' }
+  if ($before -eq $otherHandler -and $handlers -notcontains $otherHandler) { throw 'Removed another application.' }
+}
+$before = Get-XmindDefault
 New-Item -ItemType Directory -Path $dir | Out-Null
 $zip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
 & $zip x -bso0 'release\windows\Zhitu-Windows-x64-Portable.zip' "-o$portable"
@@ -29,7 +45,7 @@ function Install-Zhitu {
     throw "Installer exit code $($proc.ExitCode)"
   }
   if (!(Test-Path "$installed\Zhitu.exe") -or !(Test-Path "$installed\unins000.exe")) {throw 'Installer missing files.'}
-  if ((Get-Item $association).GetValueNames() -notcontains 'Zhitu.Workbook' -or [string](Get-XmindDefault) -ne $before) {throw 'File association changed.'}
+  Test-XmindRegistration $true
   if ((Get-Item "$owner\shell\open\command").GetValue('') -ne ('"'+$installed+'\Zhitu.exe" -- "%1"')) {throw 'Unsafe open command.'}
   if ((Get-Item "$installed\Zhitu.exe").VersionInfo.ProductVersion -notlike "$version*") {throw 'Wrong version.'}
 }
@@ -71,11 +87,20 @@ if ((Get-ChildItem -LiteralPath "$installed\示例导图" -Filter '*.xmind').Cou
 Write-Host "PASS Installed and portable packages match ($($files.Count) files)."
 Test-ZhituLaunch "$installed\Zhitu.exe" 'tests\fixtures\official.xmind' '窗口示例 A'
 $originalDraft = @(Get-ChildItem "$profilePath\Drafts" -Filter '*.draft')[0].FullName
+# Give the disposable VM an existing application for the upgrade test.
+# Never replace an existing preference or a Windows UserChoice entry.
+if ($before -eq '<absent>') {
+  [Microsoft.Win32.Registry]::SetValue("HKEY_CURRENT_USER\$extension", '', $otherHandler)
+  [Microsoft.Win32.Registry]::SetValue("HKEY_CURRENT_USER\$association", $otherHandler, '')
+  $before = Get-XmindDefault
+  if ($before -ne $otherHandler) { throw 'Cannot initialize association fixture.' }
+}
 Install-Zhitu
 if (!(Test-Path -LiteralPath $originalDraft)) {throw 'Reinstall removed user data.'}
 Test-ZhituLaunch "$portable\Zhitu\Zhitu.exe" 'tests\fixtures\legacy.xmind' '旧版示例 B'
 node tests/native/agent.mjs "$installed\resources\zhitu-agent.exe"
 $uninstall = Start-Process -FilePath "$installed\unins000.exe" -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
-if ($uninstall.ExitCode -ne 0 -or (Test-Path "$installed\Zhitu.exe") -or (Test-Path $owner) -or [string](Get-XmindDefault) -ne $before) {throw 'Uninstaller failed.'}
+if ($uninstall.ExitCode -ne 0 -or (Test-Path "$installed\Zhitu.exe") -or (Test-Path $owner)) {throw 'Uninstaller failed.'}
+Test-XmindRegistration $false
 if (!(Test-Path -LiteralPath $originalDraft)) {throw 'Uninstall removed user data.'}
 Write-Host 'PASS Upgrade and uninstall preserved drafts and the existing Xmind association.'
