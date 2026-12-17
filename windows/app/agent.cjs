@@ -231,12 +231,12 @@ function rpc(api) {
     }
   }
 }
-async function send(body, output = process.stdout) {
+async function write(channel, body) {
   if (body === undefined) return
   const text = typeof body === 'string' ? body : JSON.stringify(body)
-  await new Promise((resolve, reject) => output.write(text + '\n', (err) => (err ? reject(err) : resolve())))
+  await new Promise((resolve, reject) => channel.write(text + '\n', (err) => (err ? reject(err) : resolve())))
 }
-async function messages(api) {
+async function messages(api, incoming, send) {
   const processRequest = rpc(api),
     pending = new Set()
   let queue = Promise.resolve()
@@ -265,7 +265,7 @@ async function messages(api) {
     })
   }
   let tail = Buffer.alloc(0)
-  for await (const chunk of process.stdin) {
+  for await (const chunk of incoming) {
     let start = 0
     while (start < chunk.length) {
       const end = chunk.indexOf(10, start)
@@ -279,20 +279,19 @@ async function messages(api) {
   if (tail.length) await line(tail)
   await queue
 }
-async function run(resources) {
-  const settings = argumentsFor(JSON.parse(Buffer.from(process.env.ZHITU_CLI_ARGS, 'base64').toString('utf8')))
-  delete process.env.ZHITU_CLI_ARGS
+async function run(resources, args, incoming, send) {
+  const settings = argumentsFor(args)
   if (!settings)
     return send(
       'zhitu-agent mcp|tools|list|read|check|create|edit|convert --folder 目录 [--read-only] [--json 参数]',
     )
   const api = await server(settings, resources)
-  if (settings.op === 'mcp') return messages(api)
+  if (settings.op === 'mcp') return messages(api, incoming, send)
   let input = settings.input
   if (!input && !['tools', 'list'].includes(settings.op)) {
     const parts = []
     let bytes = 0
-    for await (const chunk of process.stdin) {
+    for await (const chunk of incoming) {
       if ((bytes += chunk.length) > limit) throw Error('请求超过 2 MiB。')
       parts.push(chunk)
     }
@@ -301,4 +300,48 @@ async function run(resources) {
   if (input && Buffer.byteLength(input) > limit) throw Error('请求超过 2 MiB。')
   await send(await api.call(settings.op, JSON.parse(input || '{}'), new AbortController().signal))
 }
-module.exports = { run, send, visible }
+
+// Read the launcher's argument line first. A single TCP packet can also
+// contain the start of an MCP request or stdin data for a CLI operation.
+async function handshake(channel) {
+  const source = channel.iterator({ destroyOnReturn: false })
+  let args = Buffer.alloc(0)
+  for (;;) {
+    const { value: chunk, done } = await source.next()
+    if (done) throw Error('启动参数不完整。')
+    const end = chunk.indexOf(10)
+    args = Buffer.concat([args, end < 0 ? chunk : chunk.subarray(0, end)])
+    if (args.length > limit) throw Error('启动参数过长。')
+    if (end < 0) continue
+    const rest = chunk.subarray(end + 1)
+    async function* remaining() {
+      if (rest.length) yield rest
+      yield* source
+    }
+    return { args: JSON.parse(args.toString('utf8')), incoming: remaining() }
+  }
+}
+
+async function connect(resources, settings, verify) {
+  const { port, secret } = settings
+  if (!Number.isInteger(port) || port < 1 || port > 65535 || !/^[a-f0-9]{64}$/.test(secret))
+    throw Error('缺少本机启动参数。')
+  const { once } = require('node:events')
+  const channel = require('node:net').createConnection({ host: '127.0.0.1', port, allowHalfOpen: true })
+  await once(channel, 'connect')
+  channel.on('error', () => app.exit(1))
+  channel.setNoDelay(true)
+  channel.write(secret, 'ascii')
+  let status = 0
+  try {
+    const { args, incoming } = await handshake(channel)
+    await verify()
+    await run(resources, args, incoming, (body) => write(channel, body))
+  } catch (err) {
+    status = 1
+    await write(channel, '\x02' + visible(err).replace(/[\r\n]+/g, ' '))
+  }
+  await new Promise((resolve) => channel.end(resolve))
+  return status
+}
+module.exports = { connect }

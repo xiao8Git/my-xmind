@@ -6,7 +6,12 @@ const { start, register, documentFrom } = require('./shell.cjs')
 register()
 app.setAppUserModelId('app.zhitu.mindmap')
 const fs = require('node:fs')
-const cli = process.argv.includes('--zhitu-stdio') && !!process.env.ZHITU_CLI_ARGS
+const cli =
+  process.argv.includes('--zhitu-stdio') && process.env.ZHITU_CLI_SECRET
+    ? { port: Number(process.env.ZHITU_CLI_PORT), secret: process.env.ZHITU_CLI_SECRET }
+    : null
+delete process.env.ZHITU_CLI_PORT
+delete process.env.ZHITU_CLI_SECRET
 const profile = cli
   ? fs.mkdtempSync(path.join(app.getPath('temp'), 'zhitu-cli-'))
   : path.join(app.getPath('appData'), 'Zhitu')
@@ -34,17 +39,13 @@ if (cli) {
     } catch {}
   })
   app.disableHardwareAcceleration()
-  const { run, send, visible } = require('./agent.cjs')
+  const { connect } = require('./agent.cjs')
   app
     .whenReady()
-    .then(() => verifyResources(['Agent.html']))
-    .then(() => run(resources))
+    .then(() => connect(resources, cli, () => verifyResources(['Agent.html'])))
     .then(
-      () => app.exit(0),
-      async (err) => {
-        await send(visible(err), process.stderr)
-        app.exit(1)
-      },
+      (status) => app.exit(status),
+      () => app.exit(1),
     )
 } else if (!app.requestSingleInstanceLock()) {
   app.quit()
