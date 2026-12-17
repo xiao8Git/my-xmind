@@ -2,6 +2,8 @@
 
 一款中文、本地优先的思维导图编辑器，提供 Mac 桌面版和可离线运行的单文件网页版。可打开、编辑、合并和导出 `.xmind` 文件。枝图独立开发，与 Xmind 的账号、云端空间和订阅服务互不相通。
 
+[下载 Mac 安装包](https://github.com/xiao8Git/my-xmind/releases/latest/download/Zhitu-macOS-universal.dmg) · [下载离线网页版](https://github.com/xiao8Git/my-xmind/releases/latest/download/Zhitu-offline.zip) · [所有发布版本](https://github.com/xiao8Git/my-xmind/releases) · [构建记录](https://github.com/xiao8Git/my-xmind/actions/workflows/build.yml)
+
 ## 直接使用
 
 - **Mac** 打开 `release/枝图.app`，也可以将它复制到「应用程序」。适配 macOS 13 及以上，包含 Apple 芯片和 Intel 两套二进制。当前构建使用本地临时签名，未经过 Apple 公证。跨机器分发时系统可能限制启动，此时可用离线网页版。
@@ -212,6 +214,16 @@ folder="$HOME/Documents/导图"
 运行 `"$agent" mcp --folder "$folder" --read-only` 可由外部客户端通过标准输入输出建立只读连接。支持 [工具调用](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) 和新旧两种[协议版本协商](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)方式。
 
 ## 从源码构建
+
+### GitHub Actions 与安装包
+
+推送到 `main`、向 `main` 提交拉取请求，或在 [Actions](https://github.com/xiao8Git/my-xmind/actions/workflows/build.yml) 手动启动工作流，均会在干净的 macOS 环境运行回归测试，编译通用应用，并核对 DMG、Mac ZIP 和离线网页版。构建会下载公开的语音模型并校验 SHA-256，无需 AI 服务密钥或 Apple 开发者证书。对话模型实测和麦克风测试留在本机进行。
+
+登录 GitHub 后可在成功运行的摘要中下载产物，保留 14 天。发布版可从 [Releases](https://github.com/xiao8Git/my-xmind/releases) 直接下载。Mac 安装包使用临时签名，未经 Apple 公证。校验单个文件可运行 `shasum -a 256 Zhitu-macOS-universal.dmg` 并与同一版本的 `SHA256SUMS.txt` 比对。
+
+发布时先同步 `package.json`、锁文件与 `mac/Info.plist` 中的版本号，在验证过的提交上创建并推送对应的 `v主版本.次版本.修订号` 标签。只有标签推送会触发发布。工作流会验证标签和应用版本，在独立任务中再次核对校验和，然后创建 GitHub Release。普通提交、拉取请求和手动运行只生成构建产物。
+
+### 本机开发
 
 构建网页需要 Node.js 和 npm。本项目用 Node.js 24 测试。协作服务需要 Go 1.22 或更高版本。桌面构建需要 macOS、Xcode 命令行工具、Go、Git、CMake、curl 以及包含相应系统框架的 SDK。首次构建从 [whisper.cpp](https://github.com/ggml-org/whisper.cpp/releases/tag/v1.9.6) 取得固定版本源码，并校验 [Small 量化模型](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-small-q5_1.bin) 的 SHA-256。约 190 MB 的模型随 Mac 版分发，源码包不含模型。构建缓存位于 `.cache/speech/`。
 

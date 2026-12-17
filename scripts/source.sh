@@ -7,7 +7,7 @@ mkdir -p .cache release
 stage="$(mktemp -d "$PWD/.cache/source.XXXXXX")"
 name="zhitu-$(node -p 'require("./package.json").version')"
 mkdir "$stage/$name"
-cp -R .gitignore .prettierrc.json README.md package.json package-lock.json index.html \
+cp -R .github .gitignore .prettierrc.json README.md package.json package-lock.json index.html \
   vite.config.ts tsconfig.json src tests mac collab scripts "$stage/$name/"
 (
   cd "$stage"
