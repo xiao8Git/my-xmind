@@ -123,7 +123,25 @@ async function test() {
     assert.equal(await command('save'), true)
     const bytes = await fs.readFile(file)
     const entries = unzipSync(bytes)
-    assert.ok(strFromU8(entries[legacy ? 'content.xml' : 'content.json']).includes(title))
+    const previous = unzipSync(before)
+    const body = legacy ? 'content.xml' : 'content.json'
+    // A rename must not flatten layout information or rewrite other topics.
+    for (const [name, data] of Object.entries(previous)) {
+      if (name !== body && name !== 'Thumbnails/thumbnail.png') assert.deepEqual(entries[name], data, name)
+    }
+    if (legacy) {
+      const expected = strFromU8(previous[body]).replace(
+        '<title>' + oldTitle + '</title>',
+        '<title>' + title + '</title>',
+      )
+      assert.equal(strFromU8(entries[body]), expected)
+    } else {
+      const expected = JSON.parse(strFromU8(previous[body]))
+      const topic = expected[0].rootTopic.children.attached.find((t) => t.title === oldTitle)
+      topic.title = title
+      delete topic.titleUnedited
+      assert.deepEqual(JSON.parse(strFromU8(entries[body])), expected)
+    }
     assert.equal(await command('file', await documents.read(file)), true)
     await waitFor(has)
     assert.equal(await command('save'), true)

@@ -234,7 +234,7 @@ folder="$HOME/Documents/导图"
 
 ### Windows 构建
 
-使用 Windows x64、PowerShell 7、Node.js 24、Go、Git、Visual Studio 的「使用 C++ 的桌面开发」及 Windows SDK、支持该 Visual Studio 版本的 CMake（例如 VS 2026 搭配 CMake 4.5）、7-Zip 和 Inno Setup 6.7.1（含简体中文语言文件）。在项目根目录运行以下命令。
+使用 Windows x64、PowerShell 7、Node.js 24、Go、Git、Visual Studio 的「使用 C++ 的桌面开发」及 Windows SDK、支持该 Visual Studio 版本的 CMake（例如 VS 2026 搭配 CMake 4.5）、7-Zip 和 Inno Setup 6.7.1。在项目根目录运行以下命令。
 
 ```powershell
 npm ci
@@ -243,7 +243,7 @@ npm run test:windows
 npm run release:windows
 ```
 
-首次构建需要联网下载 Electron、whisper.cpp 和语音模型。产物在 `release\windows`，包括安装程序、免安装 ZIP 和 `SHA256SUMS-Windows.txt`。桌面桥接和安装验证由 GitHub 托管的 Windows 运行器执行。
+首次构建会联网获取 Electron、whisper.cpp、语音模型和 [Inno Setup 6.7.1 简体中文语言文件](https://github.com/jrsoftware/issrc/blob/is-6_7_1/Files/Languages/Unofficial/ChineseSimplified.isl)，并校验下载内容。产物在 `release\windows`，包括安装程序、免安装 ZIP 和 `SHA256SUMS-Windows.txt`。桌面桥接和安装验证由 GitHub 托管的 Windows 运行器执行。
 
 ### 本机开发
 

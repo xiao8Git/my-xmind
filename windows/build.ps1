@@ -25,6 +25,17 @@ $env:GOARCH = 'amd64'
 $env:GOOS = 'windows'
 $env:electron_config_cache = Join-Path $PWD '.cache\electron'
 
+# Inno Setup 6.7.1 lists Simplified Chinese as a contributed translation.
+# Pin it to the matching source release, separate from the runner's install.
+$lang = Join-Path $build 'ChineseSimplified.isl'
+$langSource = 'https://raw.githubusercontent.com/jrsoftware/issrc/cfdf48923178df4b4f040e038b423aa555a61ffc/Files/Languages/Unofficial/ChineseSimplified.isl'
+$langHash = '7d544b9bb1d142cfa11f2e5d3cc8abe2e55f8e066c5124e3772675aa236e1278'
+if (!(Test-Path "$lang.raw") -or (Get-FileHash "$lang.raw").Hash -ne $langHash) {
+  curl.exe --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' $langSource -o "$lang.raw"
+}
+if ((Get-FileHash "$lang.raw").Hash -ne $langHash) { throw 'Unexpected installer translation checksum.' }
+Get-Content -LiteralPath "$lang.raw" -Raw -Encoding utf8 | Set-Content -LiteralPath $lang -Encoding utf8BOM -NoNewline
+
 npm run bundle
 node scripts/agent-page.mjs
 Copy-Item -LiteralPath 'release\枝图.html' -Destination "$assets\index.html"
