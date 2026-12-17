@@ -58,6 +58,15 @@ async function test() {
   assert.equal(await evaluate("window.zhituWindows.postMessage({action:'run'}).then(()=>false,()=>true)"), true)
   assert.equal(await command('flush'), true)
   assert.ok((await drafts.list()).some((v) => v.name === '项目 开始'))
+  if (process.platform === 'win32') {
+    // A one-second silent buffer must reach the native helper intact. It
+    // rejects silence before loading the model, with a distinct error.
+    const silent = await evaluate(
+      "window.zhituWindows.postMessage({action:'transcribe',language:'zh',timed:true,requestId:'d'.repeat(26),pcm:new Uint8Array(64000)}).then(()=>'',e=>e.message)",
+    )
+    assert.match(silent, /未识别到语音/)
+    console.log('PASS   Renderer, isolated preload and native speech pipe')
+  }
   const initial = await fs.stat(sample)
   assert.equal(await command('save'), true)
   assert.equal((await fs.stat(sample)).mtimeMs, initial.mtimeMs)

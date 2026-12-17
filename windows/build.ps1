@@ -51,8 +51,24 @@ if (!(Test-Path -LiteralPath $model)) {
 }
 if ((Get-FileHash $model).Hash -ne $hash) { throw 'Unexpected model checksum.' }
 Copy-Item $model $assets
-$native = Join-Path $build 'native'
-cmake -S scripts/speech -B $native -G 'Visual Studio 17 2022' -A x64 "-DWHISPER_SRC=$($source.Replace('\','/'))" -DCMAKE_POLICY_DEFAULT_CMP0091=NEW
+# Hosted runner images change their VS version. Match the installed x64
+# C++ toolset with a generator supported by this copy of CMake.
+$vswhere = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft Visual Studio\Installer\vswhere.exe'
+$instances = & $vswhere -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -format json -utf8 | Out-String | ConvertFrom-Json
+$generators = (cmake -E capabilities | ConvertFrom-Json).generators.name
+$generator = $null
+foreach ($instance in ($instances | Sort-Object { [version]$_.installationVersion } -Descending)) {
+  $major = ([version]$instance.installationVersion).Major
+  $generator = $generators | Where-Object { $_ -like "Visual Studio $major *" } | Select-Object -First 1
+  if ($generator) {
+    $vs = $instance.installationPath
+    break
+  }
+}
+if (!$generator) { throw 'CMake cannot find a matching installed Visual Studio C++ toolset.' }
+Write-Host "Building with $generator at $vs"
+$native = Join-Path $build "native-vs$major"
+cmake -S scripts/speech -B $native -G $generator -A x64 "-DCMAKE_GENERATOR_INSTANCE=$vs" "-DWHISPER_SRC=$($source.Replace('\','/'))" -DCMAKE_POLICY_DEFAULT_CMP0091=NEW
 cmake --build $native --config Release --target zhitu-speech zhitu-media --parallel 3
 Copy-Item "$native\Release\zhitu-speech.exe","$native\Release\zhitu-media.exe" $assets
 

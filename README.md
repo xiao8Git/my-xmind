@@ -234,7 +234,7 @@ folder="$HOME/Documents/导图"
 
 ### Windows 构建
 
-使用 Windows x64、PowerShell 7、Node.js 24、Go、Git、Visual Studio 2022 的「使用 C++ 的桌面开发」及 Windows SDK、CMake 3.31、7-Zip 和 Inno Setup 6.7.1（含简体中文语言文件）。在项目根目录运行以下命令。
+使用 Windows x64、PowerShell 7、Node.js 24、Go、Git、Visual Studio 的「使用 C++ 的桌面开发」及 Windows SDK、支持该 Visual Studio 版本的 CMake（例如 VS 2026 搭配 CMake 4.5）、7-Zip 和 Inno Setup 6.7.1（含简体中文语言文件）。在项目根目录运行以下命令。
 
 ```powershell
 npm ci
