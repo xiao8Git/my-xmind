@@ -1,0 +1,155 @@
+.video-source.dialog {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.video-source > header {
+  padding: 16px 18px 8px 24px;
+}
+.video-source > section {
+  padding: 12px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  overflow: auto;
+}
+.video-source section > * {
+  flex-shrink: 0;
+}
+.video-source label,
+.clip-captions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-width: 0;
+  color: #36425f;
+  font-size: 13px;
+  font-weight: 530;
+}
+.video-source label > input,
+.video-source section textarea,
+.video-source section select {
+  width: 100%;
+  font-size: 13px;
+  line-height: 1.55;
+  font-weight: 400;
+  min-width: 0;
+  padding: 8px 10px;
+}
+.video-source textarea {
+  resize: vertical;
+  max-height: 42vh;
+}
+.video-source small {
+  line-height: 1.6;
+  font-size: 12px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.video-source small:not(.danger) {
+  color: #67748e;
+}
+.clip-tabs {
+  display: flex;
+  background: #f0f3f9;
+  padding: 4px;
+  border-radius: 12px;
+}
+.clip-tabs .btn {
+  flex: 1;
+  font-size: 13px;
+}
+.clip-tabs .btn.active {
+  background: white;
+  color: var(--brand);
+  box-shadow: 0 2px 5px #24377615;
+}
+.clip-pair {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 14px;
+}
+.clip-captions > div {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.clip-captions .btn {
+  font-size: 12px;
+  height: 27px;
+}
+.clip-captions b {
+  font-weight: 550;
+}
+.clip-disclosure {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  color: #3a5188;
+  background: #f1f5fe;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.clip-disclosure svg,
+.clip-detail svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.clip-disclosure p {
+  margin: 4px 0;
+}
+.clip-detail > small {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.clip-detail > small + small {
+  margin-top: 4px;
+}
+.clip-url {
+  margin-top: -11px;
+}
+.video-source footer {
+  display: flex;
+  gap: 9px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--line);
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.video-source footer span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  color: #52627d;
+  margin-right: auto;
+}
+@media (max-width: 520px) {
+  .video-source > section {
+    padding: 10px 15px 14px;
+    gap: 11px;
+  }
+  .video-source > footer {
+    padding: 10px 14px;
+    gap: 5px;
+  }
+  .video-source footer .btn {
+    font-size: 12px;
+    padding-inline: 7px;
+    gap: 3px;
+  }
+  .clip-pair {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .clip-tabs .btn {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+}

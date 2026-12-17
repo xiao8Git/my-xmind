@@ -1,0 +1,251 @@
+.manual-page {
+  margin: 0;
+  color: #243047;
+  background: #f6f8fc;
+  font:
+    15px/1.8 -apple-system,
+    BlinkMacSystemFont,
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+}
+.manual-page main {
+  margin: 0 auto;
+  max-width: 1040px;
+  padding: 52px 26px;
+}
+.manual-page header {
+  margin-bottom: 27px;
+  display: flex;
+  align-items: center;
+  gap: 21px;
+}
+.manual-page h1 {
+  font-size: 22px;
+  font-weight: 500;
+  margin: 0;
+  border-left: 1px solid #d6dcea;
+  padding-left: 21px;
+}
+.manual-brand {
+  color: #415de7;
+  letter-spacing: 1px;
+  font-size: 25px;
+  font-weight: 680;
+}
+.manual-brand span {
+  font-size: 12px;
+  letter-spacing: 0;
+  margin-left: 8px;
+}
+.manual-layout {
+  display: grid;
+  grid-template-columns: 192px minmax(0, 1fr);
+  align-items: start;
+  gap: 25px;
+}
+.manual-layout nav {
+  display: grid;
+  gap: 4px;
+}
+.manual-page .manual-layout nav {
+  position: sticky;
+  top: 22px;
+}
+.manual-layout nav a,
+.manual-layout nav button {
+  display: block;
+  color: #495773;
+  white-space: normal;
+  font-size: 14px;
+  line-height: 1.6;
+  text-decoration: none;
+  text-align: left;
+  padding: 9px 12px;
+  border-radius: 9px;
+}
+.manual-layout nav a:hover,
+.manual-layout nav button:hover,
+.manual-layout nav button[aria-current='true'] {
+  background: #e8edff;
+  color: #3856df;
+}
+.manual-page .manual-content {
+  background: white;
+  border-radius: 16px;
+  padding: 32px 38px;
+  box-shadow: 0 5px 32px #33457909;
+}
+.manual-content {
+  user-select: text;
+  -webkit-user-select: text;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  font-size: 14px;
+  color: #42506b;
+}
+.manual-content section {
+  scroll-margin-top: 26px;
+}
+.manual-content section + section {
+  margin-top: 2.5em;
+  border-top: 1px solid #e7eaf2;
+  padding-top: 2em;
+}
+.manual-content h2,
+.manual-content h3 {
+  line-height: 1.55;
+  font-weight: 650;
+  color: #172543;
+  margin: 0 0 15px;
+}
+.manual-content h2 {
+  font-size: 20px;
+}
+.manual-content h3 {
+  margin-top: 26px;
+  font-size: 16px;
+}
+.manual-content a {
+  color: #3856df;
+  text-underline-offset: 3px;
+}
+.manual-content ul,
+.manual-content ol {
+  padding-left: 1.45em;
+}
+.manual-content li {
+  margin: 8px 0;
+}
+.manual-content li::marker {
+  color: #4562e7;
+}
+.manual-content p {
+  margin: 10px 0;
+}
+.manual-content code {
+  font:
+    0.92em/1.6 ui-monospace,
+    Menlo,
+    monospace;
+  background: #eef2fa;
+  border-radius: 4px;
+  padding: 2px 5px;
+  white-space: pre-wrap;
+}
+.manual-content table {
+  border-collapse: collapse;
+  font-size: 0.95em;
+  line-height: 1.65;
+  margin-bottom: 16px;
+  width: 100%;
+}
+.manual-content th,
+.manual-content td {
+  padding: 9px 11px;
+  text-align: left;
+  vertical-align: top;
+  border: 1px solid #e0e6f0;
+}
+.manual-content th {
+  background: #f3f6fc;
+}
+.manual-content th:first-child {
+  width: 31%;
+}
+.dialog .manual-layout {
+  grid-template-columns: 165px minmax(0, 1fr);
+  padding: 16px 24px 24px;
+  gap: 24px;
+}
+.dialog .manual-content {
+  overflow-y: auto;
+  max-height: min(64dvh, 610px);
+  padding-right: 12px;
+  overscroll-behavior: contain;
+}
+.dialog .manual-layout nav button {
+  font-size: 13px;
+}
+.dialog .manual-layout nav input {
+  width: 100%;
+  margin-bottom: 8px;
+}
+@media (max-width: 700px) {
+  .manual-page main {
+    padding: 22px 12px;
+  }
+  .manual-page .manual-content {
+    padding: 20px;
+  }
+  .manual-layout,
+  .dialog .manual-layout {
+    grid-template-columns: 100%;
+    gap: 12px;
+  }
+  .manual-page .manual-layout nav,
+  .dialog .manual-layout nav {
+    display: flex;
+    flex-wrap: wrap;
+    position: static;
+  }
+  .manual-layout nav a,
+  .manual-layout nav button {
+    padding: 6px;
+    font-size: 13px;
+  }
+  .dialog .manual-layout {
+    padding: 8px 16px 22px;
+  }
+  .dialog .manual-content {
+    max-height: 49dvh;
+    padding-right: 0;
+  }
+}
+@media print {
+  .manual-layout nav {
+    display: none !important;
+  }
+  .manual-layout {
+    display: block;
+  }
+  .manual-page,
+  .manual-page .manual-content,
+  .manual-page main {
+    padding: 0;
+    background: white;
+    box-shadow: none;
+  }
+  .manual-content h2,
+  .manual-content h3 {
+    break-after: avoid;
+  }
+  .manual-content tr {
+    break-inside: avoid;
+  }
+}
+.manual-content mark {
+  background: #fff0ae;
+  color: #664717;
+  border-radius: 3px;
+  padding: 1px 2px;
+}
+
+.manual-content pre {
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow: auto;
+  background: #eff3fa;
+  border-radius: 9px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 12px 14px;
+  font:
+    13px/1.6 ui-monospace,
+    monospace;
+}
+.manual-content pre code {
+  padding: 0;
+  background: none;
+}

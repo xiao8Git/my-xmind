@@ -1,0 +1,59 @@
+{
+  "name": "zhitu-mind",
+  "version": "1.6.0",
+  "private": true,
+  "description": "枝图 · 本地思维导图编辑器",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "npm run typecheck && vite build && node scripts/standalone.mjs",
+    "build:mac": "npm run build && bash scripts/build-mac.sh",
+    "source": "bash scripts/source.sh",
+    "check:mac": "bash scripts/check-package.sh",
+    "bundle": "npm run build && npm run examples && node scripts/bundle.mjs",
+    "release:mac": "npm run bundle && bash scripts/build-mac.sh && bash scripts/disk-image.sh",
+    "preview": "vite preview --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:layouts": "node scripts/layout-samples.mjs && ZHITU_LAYOUT_FIXTURES=1 vitest run tests/structured.test.ts tests/svg-images.test.ts tests/ai-compat.test.ts tests/ai-structure.test.ts tests/agent.test.ts",
+    "test:agent": "node tests/native/agent.mjs",
+    "test:ai": "ZHITU_TEST_AI=1 vitest run tests/ai-live.test.ts --maxWorkers=1",
+    "test:browser": "node tests/browser.mjs",
+    "test:e2e": "npm run build && bash scripts/build-mac.sh --check && .cache/Check.app/Contents/MacOS/Zhitu",
+    "examples": "WRITE_EXAMPLES=1 vitest run tests/interop.test.ts tests/office.test.ts tests/ai-writing.test.ts tests/ai-structure.test.ts tests/agent.test.ts",
+    "format": "prettier --write src tests/*.ts scripts/*.mjs scripts/*.ts vite.config.ts package.json tsconfig.json",
+    "collab": "npm run build && node scripts/room.mjs",
+    "test:room": "cd collab && GOCACHE=\"$PWD/../.cache/go\" go test -race ./..."
+  },
+  "dependencies": {
+    "@mathjax/mathjax-tex-font": "^4.1.3",
+    "@mathjax/src": "^4.1.3",
+    "fflate": "^0.8.2",
+    "immer": "^10.2.0",
+    "lucide-react": "0.577.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "6.5.438",
+    "pptxgenjs": "4.0.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "yjs": "^13.6.33"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.1.0",
+    "jsdom": "^26.1.0",
+    "jszip": "^3.10.1",
+    "marked": "^18.4.2",
+    "playwright-core": "1.65.2",
+    "prettier": "^3.9.6",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.2",
+    "vitest": "^4.1.12",
+    "xmind-generator": "^1.0.1"
+  },
+  "overrides": {
+    "image-size": "2.4.0"
+  }
+}
