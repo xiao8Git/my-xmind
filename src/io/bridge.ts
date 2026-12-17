@@ -11,12 +11,20 @@ export interface Host {
 }
 declare global {
   interface Window {
+    zhituWindows?: Host & {
+      connect: (
+        command: (action: string, payload?: NativeFile) => Promise<boolean>,
+        modelChunk: (request: string, piece: string) => void,
+      ) => void
+    }
     webkit?: { messageHandlers?: { zhitu?: Host } }
     zhituNative?: (action: string, payload?: NativeFile) => Promise<boolean>
   }
 }
-const bridge = window.webkit?.messageHandlers?.zhitu
-export const macApp = Boolean(bridge)
+export const macApp = Boolean(window.webkit?.messageHandlers?.zhitu)
+export const windowsApp = Boolean(window.zhituWindows)
+export const desktopApp = macApp || windowsApp
+const bridge = window.zhituWindows ?? window.webkit?.messageHandlers?.zhitu
 export async function native<T>(action: string, options: Record<string, unknown> = {}): Promise<T> {
   if (!bridge) throw new Error('请在枝图桌面版中使用此操作。')
   return (await bridge.postMessage({ action, ...options })) as T
@@ -41,7 +49,7 @@ export function openLink(url: string) {
     e.notify('仅允许打开网页、邮件和文档内主题链接。', true)
     return
   }
-  if (macApp) void native('link', { url: checked }).catch(e.error)
+  if (desktopApp) void native('link', { url: checked }).catch(e.error)
   else window.open(checked, '_blank', 'noopener,noreferrer')
 }
 export async function download(
@@ -51,7 +59,7 @@ export async function download(
   token?: string,
 ) {
   const fileName = safeFileName(name)
-  if (macApp)
+  if (desktopApp)
     return await native<{ token?: string; name: string } | null>('save', {
       name: fileName,
       data: toBase64(bytes),

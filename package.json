@@ -1,6 +1,6 @@
 {
   "name": "zhitu-mind",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "private": true,
   "description": "枝图 · 本地思维导图编辑器",
   "type": "module",
@@ -12,6 +12,8 @@
     "check:mac": "bash scripts/check-package.sh",
     "bundle": "npm run build && npm run examples && node scripts/bundle.mjs",
     "release:mac": "npm run bundle && bash scripts/build-mac.sh && bash scripts/disk-image.sh",
+    "release:windows": "pwsh -NoProfile -File windows/build.ps1",
+    "test:windows": "node --test tests/windows/host.test.cjs",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -20,7 +22,8 @@
     "test:ai": "ZHITU_TEST_AI=1 vitest run tests/ai-live.test.ts --maxWorkers=1",
     "test:browser": "node tests/browser.mjs",
     "test:e2e": "npm run build && bash scripts/build-mac.sh --check && .cache/Check.app/Contents/MacOS/Zhitu",
-    "examples": "WRITE_EXAMPLES=1 vitest run tests/interop.test.ts tests/office.test.ts tests/ai-writing.test.ts tests/ai-structure.test.ts tests/agent.test.ts",
+    "examples": "node scripts/examples.mjs",
+    "test:examples": "vitest run tests/interop.test.ts tests/office.test.ts tests/ai-writing.test.ts tests/ai-structure.test.ts tests/agent.test.ts",
     "format": "prettier --write src tests/*.ts scripts/*.mjs scripts/*.ts vite.config.ts package.json tsconfig.json",
     "collab": "npm run build && node scripts/room.mjs",
     "test:room": "cd collab && GOCACHE=\"$PWD/../.cache/go\" go test -race ./..."

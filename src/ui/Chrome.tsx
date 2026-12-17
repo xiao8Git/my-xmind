@@ -80,7 +80,7 @@ import { editor as e, getSheet, lookup, useSession, type Panel, type View } from
 import { type Sheet } from '../core/model'
 import { openDialog, save, assetDialog } from '../io/files'
 import { snapshotDraft } from '../io/library'
-import { macApp } from '../io/bridge'
+import { desktopApp } from '../io/bridge'
 import { Button, Item, Logo, Menu, Rule, Split, mod, Floating } from './common'
 
 export const views: [View, string, LucideIcon][] = [
@@ -136,7 +136,7 @@ export function EditorHeader({ participants = 0 }: { participants?: number }) {
           <Item icon={UsersRound} label="实时协作" onClick={() => e.show('collab')} />
           <Item icon={Sparkles} label="AI 创作台…" keys={mod + '⇧I'} onClick={() => e.ai()} />
           <Item icon={Settings2} label="AI 设置" onClick={() => e.show('aiSetup')} />
-          {macApp && <Item icon={Cable} label="连接外部 AI 工具…" onClick={() => e.show('agentSetup')} />}
+          {desktopApp && <Item icon={Cable} label="连接外部 AI 工具…" onClick={() => e.show('agentSetup')} />}
           <Item icon={Keyboard} label="快捷键" keys="?" onClick={shortcuts} />
           <Item icon={CircleHelp} label="使用帮助" onClick={() => e.show('help')} />
         </Menu>
@@ -234,7 +234,7 @@ export function EditorHeader({ participants = 0 }: { participants?: number }) {
         </Button>
         <div className="save-group">
           <Button
-            icon={macApp ? HardDriveDownload : Download}
+            icon={desktopApp ? HardDriveDownload : Download}
             size={16}
             tip="保存 .xmind"
             onClick={() => void save()}

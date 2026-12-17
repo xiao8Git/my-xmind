@@ -104,7 +104,7 @@ func fail(w http.ResponseWriter, code int) {
 }
 func allowedOrigin(r *http.Request) bool {
 	origin := r.Header.Get("Origin")
-	if origin == "" || origin == "null" {
+	if origin == "" || origin == "null" || origin == "zhitu://app" {
 		return true
 	}
 	u, err := url.Parse(origin)

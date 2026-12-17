@@ -2,6 +2,8 @@ import { unzlibSync } from 'fflate'
 import { maps, worker as workerData } from 'virtual:pdf-resources'
 import { type Material } from './material'
 import { fromBase64 } from './assets'
+import { windowsApp } from './bridge'
+import { windowsOCR } from './windowsMedia'
 import { assertRunning, stopped } from './ai'
 
 class LocalPDFBytes {
@@ -23,7 +25,7 @@ function readable(items: Array<{ str: string; hasEOL?: boolean } | { type: strin
 const limit = 120000
 export async function browserPDF(data: Uint8Array, signal: AbortSignal): Promise<Material> {
   assertRunning(signal)
-  if (!globalThis.Worker) throw new Error('请使用支持 Web Worker 的浏览器或 Mac 版读取 PDF。')
+  if (!globalThis.Worker) throw new Error('请使用支持 Web Worker 的浏览器或桌面版读取 PDF。')
   const pdf = await import('pdfjs-dist/legacy/build/pdf.mjs')
   const url = URL.createObjectURL(
     new Blob([unzlibSync(fromBase64(workerData)).buffer as ArrayBuffer], { type: 'text/javascript' }),
@@ -82,6 +84,24 @@ export async function browserPDF(data: Uint8Array, signal: AbortSignal): Promise
           }
         }
         body = body.trim()
+        if (!body && windowsApp) {
+          const viewport = page.getViewport({ scale: 1 })
+          const raster = page.getViewport({ scale: Math.min(3, 2400 / Math.max(viewport.height, viewport.width)) })
+          const canvas = document.createElement('canvas')
+          canvas.width = Math.ceil(raster.width)
+          canvas.height = Math.ceil(raster.height)
+          try {
+            if (!canvas.width || !canvas.height || Math.max(canvas.width, canvas.height) > 2500)
+              throw Error('PDF 页面尺寸无效。')
+            await Promise.race([page.render({ canvas, viewport: raster }).promise, cancel])
+            const png = fromBase64(canvas.toDataURL('image/png').split(',')[1])
+            body = (await windowsOCR(png, signal)).text.trim()
+          } catch {
+            assertRunning(signal)
+          } finally {
+            canvas.width = canvas.height = 1
+          }
+        }
         if (body) text += (text ? '\n\n' : '') + body
         else empty.push(n)
         if (text.length >= limit) {
@@ -92,12 +112,17 @@ export async function browserPDF(data: Uint8Array, signal: AbortSignal): Promise
         page.cleanup()
       }
     }
-    if (!text) throw new Error('PDF 没有可提取的文字层。扫描页请用 Mac 版「识字 / PDF」。')
+    if (!text)
+      throw new Error(
+        windowsApp
+          ? '未识别到文字，请检查 PDF 清晰度和系统文字识别语言。'
+          : 'PDF 没有可提取的文字层。扫描页请用桌面版「识字 / PDF」。',
+      )
     const warning = empty.length
       ? '第 ' +
         empty.slice(0, 6).join('、') +
         (empty.length > 6 ? ' 等 ' + empty.length + ' 页' : ' 页') +
-        '没有可提取的文字，扫描件可在 Mac 版识字。'
+        (windowsApp ? '没有可提取的文字，请核对原件。' : '没有可提取的文字，扫描件可在桌面版识字。')
       : undefined
     return { text: text.slice(0, limit).replace(/[\ud800-\udbff]$/, ''), partial, warning }
   } catch (error) {
@@ -106,7 +131,7 @@ export async function browserPDF(data: Uint8Array, signal: AbortSignal): Promise
       if (error.name === 'PasswordException') throw new Error('PDF 已加密，请选择可直接读取的文件。')
       if (/[\u4e00-\u9fff]/.test(error.message)) throw error
     }
-    throw new Error('无法提取 PDF 文字，请确认文件完整，或使用 Mac 版。')
+    throw new Error('无法提取 PDF 文字，请确认文件完整，或先将内容导出为文字。')
   } finally {
     clearTimeout(timeout)
     signal.removeEventListener('abort', stop)

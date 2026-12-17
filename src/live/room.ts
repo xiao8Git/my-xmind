@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { editor as e } from '../core/editor'
 import { type Point, id } from '../core/model'
-import { macApp, native } from '../io/bridge'
+import { desktopApp, native } from '../io/bridge'
 import { flush, schedule } from '../io/library'
 import { fromBase64 } from '../io/assets'
 import { MB } from '../io/archive'
@@ -78,7 +78,7 @@ function invited(kind: string) {
 }
 export let incoming = invited('join')
 const host = invited('host')
-export const canHost = !!host || macApp
+export const canHost = !!host || desktopApp
 export const linkFor = (config: Endpoint) => config.url + '/#join=' + config.secret
 export function initRoom() {
   if (incoming || host) {
@@ -348,7 +348,7 @@ class Live {
     } catch {
       /* Disconnected peers expire on the server. */
     }
-    if (macApp && host) await native('stopRoom').catch(() => {})
+    if (desktopApp && host) await native('stopRoom').catch(() => {})
   }
 }
 export const cursor = (p: Point) => session?.cursor(p)
@@ -390,12 +390,12 @@ export async function startRoom(name: string, lan: boolean, join?: string) {
       e.notify(data.role === 'read' ? '已加入只读会话' : '已加入协作，修改将实时同步')
     } else {
       let target = host
-      if (macApp) {
+      if (desktopApp) {
         const info = await native<HostInfo>('startRoom', { lan })
         target = { url: info.local, secret: info.secret }
         nativeRoom = true
       }
-      if (!target) throw new Error('请使用 Mac 版或从管理链接启动。')
+      if (!target) throw new Error('请使用桌面版或从管理链接启动。')
       const snapshot = e.get().doc
       book = new SharedBook(snapshot)
       const res = await api<Invites & { public: string }>(target, 'start', book.snapshot())

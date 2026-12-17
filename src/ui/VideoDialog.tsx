@@ -16,7 +16,7 @@ import {
 import type { Assets } from '../core/model'
 import { makeVideo, videoFormat } from '../io/video'
 import { drawVideoSlide } from '../io/video-slide'
-import { macApp, download } from '../io/bridge'
+import { macApp, windowsApp, desktopApp, download } from '../io/bridge'
 import { utf8 } from '../io/archive'
 import { Button, Dialog, Row } from './common'
 import './video.css'
@@ -253,7 +253,11 @@ export function VideoDialog({
               <b>预览每一页</b>
               <small>
                 用左右箭头检查导出画面，可以单独调整每页时长。视频只显示标题、要点与主题附图。
-                {macApp ? '配音默认关闭。' : '浏览器按实际时长录制静音画面，请保持在前台。'}
+                {macApp
+                  ? '配音默认关闭。'
+                  : windowsApp
+                    ? '按实际时长录制，支持本机配音，请保持在前台。'
+                    : '浏览器按实际时长录制静音画面，请保持在前台。'}
               </small>
             </div>
           )}
@@ -323,13 +327,19 @@ export function VideoDialog({
               <span>{options.seconds} 秒</span>
             </div>
           </Row>
-          {macApp && (
+          {desktopApp && (
             <>
               <div className="video-divider" />
               {option('voice', '配音内容', { silent: '静音', points: '朗读标题和要点', notes: '朗读讲者备注' })}
               {voice && (
                 <>
-                  {option('speaker', '系统语音', { Tingting: '中文 · 婷婷', Samantha: '英文 · Samantha' })}
+                  {option(
+                    'speaker',
+                    '系统语音',
+                    windowsApp
+                      ? { Tingting: '中文 · 系统语音', Samantha: '英文 · 系统语音' }
+                      : { Tingting: '中文 · 婷婷', Samantha: '英文 · Samantha' },
+                  )}
                   <Row title="朗读速度">
                     <select
                       aria-label="朗读速度"
@@ -343,8 +353,8 @@ export function VideoDialog({
                     </select>
                   </Row>
                   <small>
-                    {options.voice === 'notes' ? '备注会进入音轨，缺少备注的页面朗读标题与要点。' : ''}配音在 Mac
-                    本机完成。
+                    {options.voice === 'notes' ? '备注会进入音轨，缺少备注的页面朗读标题与要点。' : ''}
+                    配音在本机完成。{windowsApp ? '未安装相应语音时，使用 Windows 默认语音。' : ''}
                   </small>
                 </>
               )}

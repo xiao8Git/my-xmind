@@ -3,7 +3,7 @@ import { Cable, Check, Copy, FolderOpen } from 'lucide-react'
 import { agentConfig, configKinds, type AgentFolder, type ConfigKind } from '../agent/config'
 import { editor as e } from '../core/editor'
 import { copyText, native } from '../io/bridge'
-import { Button, Dialog, Toggle } from './common'
+import { Button, Dialog, Toggle, mod } from './common'
 
 export function AgentSetup({ close }: { close?: () => void }) {
   const [entry, setEntry] = useState<AgentFolder>()
@@ -37,7 +37,7 @@ export function AgentSetup({ close }: { close?: () => void }) {
       remember(text)
       report('')
     } catch (err) {
-      report(err instanceof Error ? err.message : '请选中文本，按 ⌘C 复制。')
+      report(err instanceof Error ? err.message : '请选中文本，按 ' + mod + 'C 复制。')
     }
   }
   const terminal = kind === 'shell'
@@ -58,7 +58,7 @@ export function AgentSetup({ close }: { close?: () => void }) {
           <div>
             {entry ? (
               <>
-                <strong title={entry.folder}>{entry.folder.split('/').filter(Boolean).at(-1) || '/'}</strong>
+                <strong title={entry.folder}>{entry.folder.split(/[\\/]/).filter(Boolean).at(-1) || '/'}</strong>
                 <small dir="ltr" title={entry.folder}>
                   {entry.folder}
                 </small>

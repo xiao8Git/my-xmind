@@ -8,8 +8,8 @@
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 <key>CFBundleIdentifier</key><string>app.zhitu.mindmap</string>
-<key>CFBundleVersion</key><string>7</string>
-<key>CFBundleShortVersionString</key><string>1.6.0</string>
+<key>CFBundleVersion</key><string>8</string>
+<key>CFBundleShortVersionString</key><string>1.6.1</string>
 <key>CFBundleExecutable</key><string>Zhitu</string>
 <key>CFBundleIconFile</key><string>Zhitu</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>

@@ -7,7 +7,7 @@ import { typeset } from '../io/formula'
 import { raster } from '../io/render'
 import { clearAudio, clearImage } from '../io/files'
 import { fileBytes, importAsset } from '../io/assets'
-import { download } from '../io/bridge'
+import { download, windowsApp } from '../io/bridge'
 import type { MovieOptions } from '../io/material'
 import { MB } from '../io/archive'
 import { Button, Dialog, DialogButtons } from './common'
@@ -396,7 +396,10 @@ export function AudioDialog({
             </select>
           </label>
           <small>
-            请选择 30 分钟内的 MP4、MOV 或 M4V 文件。识别会略过连续相同的文字，快速切换的画面可能遗漏。请核对结果。
+            {windowsApp
+              ? '请选择 30 分钟、512 MB 内的 MP4 或 WebM 文件。'
+              : '请选择 30 分钟内的 MP4、MOV 或 M4V 文件。'}
+            识别会略过连续相同的文字，快速切换的画面可能遗漏。请核对结果。
           </small>
         </div>
         <DialogButtons

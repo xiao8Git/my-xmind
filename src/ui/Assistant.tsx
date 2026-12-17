@@ -74,7 +74,7 @@ import {
   INPUT_LIMIT,
   INSTRUCTION_LIMIT,
 } from '../io/agent'
-import { macApp, download } from '../io/bridge'
+import { desktopApp, windowsApp, download } from '../io/bridge'
 import { type VisionInput, visionImage, visionTypes, maxImages } from '../io/vision'
 import { fileBytes } from '../io/assets'
 import {
@@ -325,7 +325,7 @@ export function Assistant() {
   const [lastClip, rememberClip] = useState<{ url: string; text: string }>()
   const [webpage, openWeb] = useState(false)
   const [address, setAddress] = useState('')
-  const [discovering, detect] = useState(macApp && settings.engine === 'local')
+  const [discovering, detect] = useState(desktopApp && settings.engine === 'local')
   const [mode, selectMode] = useState<AgentMode>(s.aiIntent?.mode ?? 'map')
   const [scope, selectScope] = useState<Scope>(defaultScope(mode))
   const [notes, includeNotes] = useState(false)
@@ -511,7 +511,10 @@ export function Assistant() {
         if (!ac.signal.aborted) insertMaterial(combineMaterials(parts), files.length + ' 份材料')
       } else {
         const value = await recognize(picture, ac.signal)
-        if (value && !ac.signal.aborted) insertMaterial(value, picture ? '主题图片' : '图片或 PDF')
+        if (value && !ac.signal.aborted) {
+          if (!value.text.trim()) throw Error('未识别到文字，请尝试更清晰的图片。')
+          insertMaterial(value, picture ? '主题图片' : '图片或 PDF')
+        }
       }
     } catch (err) {
       if (!ac.signal.aborted) fail(errorText(err))
@@ -631,7 +634,7 @@ export function Assistant() {
         return
       }
       if (mode === 'adapt') void load(files)
-      else if (macApp) {
+      else if (desktopApp) {
         offerPhotos(files)
         fail('')
       } else void addPictures(files)
@@ -1126,7 +1129,7 @@ export function Assistant() {
           }}
         />
         {!noMaterials && (
-          <div className={'ai-files' + (macApp ? ' mac' : '')}>
+          <div className={'ai-files' + (desktopApp ? ' mac' : '')}>
             <input
               hidden
               type="file"
@@ -1148,13 +1151,13 @@ export function Assistant() {
             >
               导入文件
             </Button>
-            {macApp && (
+            {desktopApp && (
               <Button
                 icon={ScanText}
                 size={14}
                 disabled={busy}
                 tip="在本机提取图片和 PDF 文字"
-                onClick={() => void load()}
+                onClick={() => (windowsApp ? fileInput.current?.click() : void load())}
               >
                 识字 / PDF
               </Button>
@@ -1207,7 +1210,7 @@ export function Assistant() {
                 视频成图
               </Button>
             )}
-            {macApp && (
+            {desktopApp && (
               <Button
                 icon={Mic}
                 size={14}
@@ -1245,7 +1248,7 @@ export function Assistant() {
                 手绘草图
               </Button>
             )}
-            {image && macApp && (
+            {image && desktopApp && (
               <Button
                 icon={Image}
                 size={14}

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Check, Copy, Eye, LoaderCircle, LockKeyhole, PencilLine, Radio, UsersRound } from 'lucide-react'
 import { editor as e } from '../core/editor'
 import { canHost, disconnect, incoming, linkFor, startRoom, useRoom } from '../live/room'
-import { copyText, macApp } from '../io/bridge'
+import { copyText, desktopApp } from '../io/bridge'
 import { Button, Dialog, Toggle } from './common'
 
 function Invitation({ label, url, read = false }: { label: string; url: string; read?: boolean }) {
@@ -189,11 +189,11 @@ export function Collaboration() {
                   <span>{e.get().doc.name}</span>
                   <span>{e.get().doc.sheets.length} 张画布</span>
                 </div>
-                {macApp && (
+                {desktopApp && (
                   <Toggle label="允许同一局域网中的设备加入" checked={lan} change={setLan} disabled={busy} />
                 )}
                 <p>
-                  {macApp
+                  {desktopApp
                     ? lan
                       ? '局域网连接使用未加密的 HTTP，请仅在可信网络开启。'
                       : '当前仅限本机。可以在其他浏览器窗口打开邀请链接。'
@@ -209,7 +209,7 @@ export function Collaboration() {
               <div className="stack">
                 <h3>从本机发起协作</h3>
                 <p>
-                  Mac 版可直接创建房间。网页版可以在源码目录运行 <code>npm run collab</code>
+                  桌面版可直接创建房间。网页版可以在源码目录运行 <code>npm run collab</code>
                   ，通过终端中的管理链接进入编辑器，再打开要分享的文件。
                 </p>
                 <small>成员只需通过邀请链接加入，无需安装软件。</small>

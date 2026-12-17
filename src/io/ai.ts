@@ -1,6 +1,6 @@
 import { type Action, type Engine, offline, prompts } from '../core/assistant'
 import { id, type Topic } from '../core/model'
-import { macApp, native } from './bridge'
+import { macApp, desktopApp, native } from './bridge'
 import { imageMessage } from './vision'
 import { frameJSON, ModelStream, visibleText } from './model-stream'
 export { replyText } from './model-stream'
@@ -105,7 +105,7 @@ declare global {
     zhituModelChunk?: (requestId: string, piece: string) => void
   }
 }
-if (macApp) window.zhituModelChunk = (key, text) => chunks.get(key)?.(text)
+if (desktopApp) window.zhituModelChunk = (key, text) => chunks.get(key)?.(text)
 
 export const videoEndpoint = 'https://generativelanguage.googleapis.com/v1beta/interactions'
 export async function transport(
@@ -131,7 +131,7 @@ export async function transport(
   const requestId = id()
   const cancel = () => void native('cancelModel', { requestId }).catch(() => {})
   try {
-    if (macApp) {
+    if (desktopApp) {
       let callbackError: unknown
       if (receive)
         chunks.set(requestId, (chunk) => {
@@ -165,7 +165,7 @@ export async function transport(
       referrerPolicy: 'no-referrer',
       signal,
     }).catch(() => {
-      throw new Error('无法连接服务。请核对地址、服务状态和跨域设置，或使用 Mac 版。')
+      throw new Error('无法连接服务。请核对地址、服务状态和跨域设置，或使用桌面版。')
     })
     if (!res.ok) throw new Error('模型服务返回 HTTP ' + res.status + '，请检查地址、模型、权限和额度。')
     if (Number(res.headers.get('content-length')) > limit) throw new Error('服务回复过大。')
@@ -254,7 +254,7 @@ export async function listModels(input: ModelConfig, signal: AbortSignal, quick 
 // Only look up a running local service when the AI interface is opened in
 // the desktop app. Never contact a saved remote endpoint in the background.
 export async function discoverLocal(signal: AbortSignal) {
-  if (!macApp || hasPreference || settings.engine !== 'local') return settings
+  if (!desktopApp || hasPreference || settings.engine !== 'local') return settings
   for (const engine of ['lmstudio', 'ollama'] as const) {
     const config = defaultConfig(engine)
     try {
@@ -269,7 +269,7 @@ export async function discoverLocal(signal: AbortSignal) {
       assertRunning(signal)
     }
   }
-  if (!hasPreference) {
+  if (macApp && !hasPreference) {
     const status = await native<string>('modelStatus').catch(() => '')
     if (status.includes('已就绪') && !signal.aborted && !hasPreference) settings = defaultConfig('apple')
   }

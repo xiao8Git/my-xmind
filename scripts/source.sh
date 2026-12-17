@@ -9,6 +9,8 @@ name="zhitu-$(node -p 'require("./package.json").version')"
 mkdir "$stage/$name"
 cp -R .github .gitignore .prettierrc.json README.md package.json package-lock.json index.html \
   vite.config.ts tsconfig.json src tests mac collab scripts "$stage/$name/"
+mkdir "$stage/$name/windows"
+cp -R windows/app windows/package*.json windows/*.mjs windows/*.iss windows/*.ico windows/*.cpp windows/*.go windows/*.ps1 "$stage/$name/windows/"
 (
   cd "$stage"
   zip -X -q -r source.zip "$name" -x '*.DS_Store' '*/._*' '*.log' '*/.env*'

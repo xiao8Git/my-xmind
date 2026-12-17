@@ -15,7 +15,7 @@ import {
   type ModelChoice,
   type ModelConfig,
 } from '../io/ai'
-import { macApp, native } from '../io/bridge'
+import { macApp, desktopApp, native } from '../io/bridge'
 import { Button, Dialog, DialogButtons, Toggle } from './common'
 
 type Status = { text: string; error?: boolean }
@@ -80,7 +80,7 @@ export function ModelSetup({ close }: { close?: () => void }) {
     }
   }
   useEffect(() => {
-    if (macApp && config.engine === 'local') void action('auto')
+    if (desktopApp && config.engine === 'local') void action('auto')
     return () => {
       current.current?.abort()
       current.current = null
@@ -238,7 +238,7 @@ export function ModelSetup({ close }: { close?: () => void }) {
               />
               <small>
                 获取模型只查询列表，连接测试只发送测试短句。生成时会将选定内容交给以上服务。请确认地址、隐私和计费规则。密钥不会写进导图或本机草稿。
-                {!macApp ? '浏览器需要服务端允许跨域访问。' : ''}
+                {!desktopApp ? '浏览器需要服务端允许跨域访问。' : ''}
               </small>
             </>
           )}
@@ -269,7 +269,7 @@ export function ModelSetup({ close }: { close?: () => void }) {
               )}
             </div>
           )}
-          {macApp && (
+          {desktopApp && (
             <div className="agent-open">
               <small>让其他 AI 工具处理本地导图</small>
               <Button

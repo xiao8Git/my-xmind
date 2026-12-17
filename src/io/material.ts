@@ -2,7 +2,8 @@ import { contextText } from '../core/assistant'
 import { type Topic, id } from '../core/model'
 import { visit } from '../core/tree'
 import { decode, FILE_LIMIT } from './archive'
-import { native, macApp } from './bridge'
+import { native, macApp, desktopApp, windowsApp } from './bridge'
+import { windowsRecording, windowsMovie } from './windowsMedia'
 import { toBase64 } from './assets'
 import { assertRunning } from './ai'
 import { readDocument } from './text'
@@ -12,7 +13,7 @@ export type Material = { text: string; partial: boolean; warning?: string }
 export const acceptedMaterials =
   '.txt,.md,.markdown,.csv,.tsv,.docx,.xlsx,.pptx,.xmind,.mm,.opml,.xml,.json,.srt,.vtt' +
   ',.pdf' +
-  (macApp ? ',image/*' : '')
+  (desktopApp ? ',image/*' : '')
 export function combineMaterials(parts: Material[]): Material {
   const text = parts
     .map((p) => p.text.trim())
@@ -27,7 +28,7 @@ export function combineMaterials(parts: Material[]): Material {
   }
 }
 export async function recognize(data: Uint8Array | undefined, signal: AbortSignal) {
-  if (!macApp) throw new Error('请在 Mac 版中提取图片或 PDF 文字。')
+  if (!desktopApp) throw new Error('请在桌面版中提取图片或 PDF 文字。')
   if (data && data.byteLength > 48 * 1024 * 1024)
     throw new Error('图片过大。请用“图片 / PDF”按钮选择 128 MB 以内的原文件。')
   assertRunning(signal)
@@ -88,8 +89,9 @@ export async function transcribe(
   signal: AbortSignal,
   timed = false,
 ): Promise<Material> {
-  if (!macApp) throw new Error('本机录音转写需要 Mac 版。')
+  if (!desktopApp) throw new Error('本机录音转写需要桌面版。')
   if (!file.size || file.size > 48 * 1024 * 1024) throw new Error('请选择 48 MB 内的非空录音。')
+  if (windowsApp) return windowsRecording(file, language, timed, signal)
   const type = file.name.split('.').at(-1)?.toLowerCase()
   assertRunning(signal)
   const data = new Uint8Array(await file.arrayBuffer())
@@ -116,7 +118,8 @@ export async function transcribe(
 
 export type MovieOptions = { language: string; voice: boolean; interval: number }
 export async function movieText(options: MovieOptions, signal: AbortSignal) {
-  if (!macApp) throw new Error('读取本地视频需要 Mac 版。')
+  if (windowsApp) return windowsMovie(options, signal)
+  if (!macApp) throw new Error('读取本地视频需要桌面版。')
   assertRunning(signal)
   const requestId = id()
   const abort = () => void native('cancelModel', { requestId }).catch(() => {})

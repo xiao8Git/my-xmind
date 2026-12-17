@@ -51,7 +51,7 @@ describe('参考材料由本机处理', () => {
     ]) {
       expect(() => subtitleFile(bad)).toThrow('字幕')
     }
-    await expect(movieText({ language: 'zh', voice: true, interval: 10 }, signal())).rejects.toThrow('Mac')
+    await expect(movieText({ language: 'zh', voice: true, interval: 10 }, signal())).rejects.toThrow('桌面版')
   })
   it('提取文章层次、表格和段落，剔除脚本、导航与隐藏内容', () => {
     const input =
@@ -138,8 +138,8 @@ describe('参考材料由本机处理', () => {
     )
     expect(subtitles.text).toBe('第一段内容\n第二段内容')
     const spy = vi.spyOn(globalThis, 'fetch')
-    await expect(transcribe(file('秘密.mp3', '123'), 'auto', signal())).rejects.toThrow('Mac')
-    await expect(recognize(undefined, signal())).rejects.toThrow('Mac')
+    await expect(transcribe(file('秘密.mp3', '123'), 'auto', signal())).rejects.toThrow('桌面版')
+    await expect(recognize(undefined, signal())).rejects.toThrow('桌面版')
     expect(spy).not.toHaveBeenCalled()
   })
 })

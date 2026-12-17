@@ -1,5 +1,5 @@
 import { id } from '../core/model'
-import { macApp, native } from './bridge'
+import { desktopApp, native } from './bridge'
 import { fromBase64 } from './assets'
 import { assertRunning } from './ai'
 import { combineMaterials, type Material } from './material'
@@ -64,7 +64,7 @@ async function webBytes(url: string, signal: AbortSignal) {
       signal,
     })
   } catch {
-    throw new Error('浏览器无法跨域读取此页面，请改用 Mac 版或直接粘贴正文。')
+    throw new Error('浏览器无法跨域读取此页面，请改用桌面版或直接粘贴正文。')
   }
   if (!res.ok) throw new Error('网页返回 HTTP ' + res.status + '，请粘贴可读取的正文。')
   const type = res.headers.get('content-type') ?? ''
@@ -102,13 +102,13 @@ export async function readArticle(address: string, outer: AbortSignal) {
   const requestId = id()
   const abort = () => {
     ac.abort()
-    if (macApp) void native('cancelModel', { requestId }).catch(() => {})
+    if (desktopApp) void native('cancelModel', { requestId }).catch(() => {})
   }
-  const timeout = setTimeout(abort, macApp ? 240000 : 26000)
+  const timeout = setTimeout(abort, desktopApp ? 240000 : 26000)
   outer.addEventListener('abort', abort, { once: true })
   try {
     let bytes: Uint8Array, type: string
-    if (macApp) {
+    if (desktopApp) {
       const v = await native<{ type: string; data: string } | { pdf: Material }>('webText', { url, requestId })
       assertRunning(ac.signal)
       if ('pdf' in v) return { ...v.pdf, kind: 'pdf' as const }

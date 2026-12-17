@@ -47,7 +47,7 @@ import {
 import { formats, type Format, type ExportOptions, exportFile, openDialog } from '../io/files'
 import { assetPath, fileBytes, imageURL } from '../io/assets'
 import { fromLines } from '../io/text'
-import { download, macApp, safeLink } from '../io/bridge'
+import { download, desktopApp, safeLink } from '../io/bridge'
 import { Button, Dialog, DialogButtons, Logo, Row, StructureIcon, StructureMenu, Toggle } from './common'
 import { shortcuts } from './shortcuts'
 import { AudioDialog, FormulaDialog } from './Media'
@@ -329,7 +329,7 @@ function Library() {
         <small>
           {version
             ? '打开快照会创建新的独立副本。'
-            : macApp
+            : desktopApp
               ? '此处列出应用保存在本机的草稿。请用「保存」将修改写入 .xmind 文件。'
               : '草稿仅留在当前浏览器，清除网站数据会将其移除。重要内容请保存为 .xmind 文件。'}
         </small>

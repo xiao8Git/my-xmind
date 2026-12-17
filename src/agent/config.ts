@@ -16,6 +16,10 @@ export function agentConfig({ command, folder }: AgentFolder, kind: ConfigKind, 
     case 'codex':
       return ['[mcp_servers.zhitu]', 'command = ' + quoted(command), 'args = ' + quoted(args)].join('\n')
     case 'shell':
+      if (/^[a-z]:\\/i.test(command)) {
+        const ps = (s: string) => "'" + s.replaceAll("'", "''") + "'"
+        return '& ' + ps(command) + ' list --folder ' + ps(folder) + ' --read-only'
+      }
       return shellArg(command) + ' list --folder ' + shellArg(folder) + ' --read-only'
   }
 }

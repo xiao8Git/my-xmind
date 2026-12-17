@@ -3,7 +3,7 @@ import { editor as e } from '../core/editor'
 import { type Doc, id } from '../core/model'
 import { visit } from '../core/tree'
 import { fromBase64, toBase64 } from './assets'
-import { macApp, native } from './bridge'
+import { desktopApp, native } from './bridge'
 
 export interface RecordInfo {
   key: string
@@ -48,7 +48,7 @@ async function io<T>(
   })
 }
 export async function listDrafts(): Promise<RecordInfo[]> {
-  const items: RecordInfo[] = macApp
+  const items: RecordInfo[] = desktopApp
     ? await native('draftList')
     : await io('readonly', (tx) => tx.objectStore('library').getAll())
   const combined = new Map(items.map((i) => [i.key, i]))
@@ -81,7 +81,7 @@ export function deserializeDraft(data: string) {
 }
 async function read(key: string) {
   if (memory.has(key)) return memory.get(key)!.doc
-  if (macApp) {
+  if (desktopApp) {
     const data = await native<string>('draftLoad', { key })
     return deserializeDraft(data)
   }
@@ -89,7 +89,7 @@ async function read(key: string) {
 }
 export async function deleteDraft(key: string) {
   if (key === e.get().key) throw new Error('请先切换到其他导图，再删除当前草稿。')
-  if (macApp) await native('draftDelete', { key })
+  if (desktopApp) await native('draftDelete', { key })
   else
     await io('readwrite', (tx) => {
       tx.objectStore('docs').delete(key)
@@ -113,7 +113,7 @@ async function persist(data: Draft) {
   const { doc, ...info } = data
   if (current(data)) e.patch({ saved: 'saving' })
   try {
-    if (macApp) {
+    if (desktopApp) {
       await native('draftStore', { info, data: serializeDraft(doc) })
     } else {
       await io('readwrite', (tx) => {
@@ -207,7 +207,7 @@ export async function initLibrary(skipRestore = false) {
     if (document.hidden) void flush()
   })
   window.addEventListener('beforeunload', (ev) => {
-    if (!macApp && (pending || e.get().saved === 'error' || e.get().saved === 'saving')) {
+    if (!desktopApp && (pending || e.get().saved === 'error' || e.get().saved === 'saving')) {
       void flush()
       ev.preventDefault()
       ev.returnValue = true

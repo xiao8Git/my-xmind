@@ -48,13 +48,13 @@ export async function notices() {
     )
   }
   content.push(
-    'Go runtime and standard library (macOS collaboration helper)\nhttps://go.dev\n\n' +
+    'Go runtime and standard library (desktop collaboration helper)\nhttps://go.dev\n\n' +
       (await read('mac/Go-LICENSE.txt')),
   )
   content.push(
-    'whisper.cpp v1.9.6 (macOS local transcription helper)\nhttps://github.com/ggml-org/whisper.cpp/tree/v1.9.6\n\n' +
+    'whisper.cpp v1.9.6 (desktop local transcription helper)\nhttps://github.com/ggml-org/whisper.cpp/tree/v1.9.6\n\n' +
       (await read('mac/WhisperCpp-LICENSE.txt')),
-    'Whisper Small multilingual model, quantized Q5_1 (macOS)\nhttps://github.com/openai/whisper\nhttps://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-small-q5_1.bin\n\n' +
+    'Whisper Small multilingual model, quantized Q5_1 (desktop)\nhttps://github.com/openai/whisper\nhttps://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-small-q5_1.bin\n\n' +
       (await read('mac/WhisperModel-LICENSE.txt')),
   )
   return content.join('\n\n' + line + '\n\n') + '\n'

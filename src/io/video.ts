@@ -1,6 +1,7 @@
 import { id, type Assets } from '../core/model'
 import type { PageTime, VideoFrame, VideoOptions, VideoResult } from '../core/video'
-import { download, macApp, native, safeFileName } from './bridge'
+import { windowsSpeech } from './windowsMedia'
+import { download, macApp, windowsApp, native, safeFileName } from './bridge'
 import { drawVideoSlide } from './video-slide'
 
 declare global {
@@ -69,7 +70,8 @@ async function browser(
   signal: AbortSignal,
   report: Progress,
 ) {
-  if (pages.some((p) => p.text)) throw new Error('配音需要 Mac 版。')
+  const voice = pages.some((p) => p.text)
+  if (voice && !windowsApp) throw new Error('配音需要桌面版。')
   const width = opts.width,
     height = (width * 9) / 16
   const canvas = document.createElement('canvas')
@@ -84,11 +86,34 @@ async function browser(
   let recorder: MediaRecorder | undefined
   const times: PageTime[] = []
   let elapsed = 0
-  for (const page of pages) {
-    times.push({ start: elapsed, end: elapsed + page.seconds * 1000, speechEnd: elapsed })
-    elapsed += page.seconds * 1000
-  }
+  const audio = voice ? new AudioContext() : undefined
+  const tracks: (AudioBuffer | undefined)[] = []
+  const rate = opts.speed / 180
   try {
+    let audioBytes = 0
+    for (const [i, page] of pages.entries()) {
+      signal.throwIfAborted()
+      let clip: AudioBuffer | undefined
+      if (audio && page.text.trim()) {
+        report('正在本机生成第 ' + (i + 1) + ' 页配音', 0.3)
+        const wave = await windowsSpeech(page.text, opts.speaker === 'Tingting' ? 'zh' : 'en', signal)
+        clip = await audio.decodeAudioData(new Uint8Array(wave).buffer)
+        audioBytes += clip.length * clip.numberOfChannels * 4
+        if (audioBytes > 180 * 1024 * 1024) throw Error('配音过长，请分段导出。')
+      }
+      tracks.push(clip)
+      const speech = clip ? Math.ceil((clip.duration * 1000) / rate) : 0
+      const duration = Math.max(page.seconds * 1000, speech + 500)
+      times.push({ start: elapsed, end: elapsed + duration, speechEnd: elapsed + speech })
+      elapsed += duration
+    }
+    let target: MediaStreamAudioDestinationNode | undefined
+    if (audio) {
+      await audio.resume()
+      target = audio.createMediaStreamDestination()
+      stream.addTrack(target.stream.getAudioTracks()[0])
+    }
+    signal.throwIfAborted()
     recorder = new MediaRecorder(stream, {
       mimeType: mime,
       videoBitsPerSecond: width === 1920 ? 7_200_000 : 4_800_000,
@@ -107,10 +132,21 @@ async function browser(
       record.onstop = () => done()
     })
     record.onerror = () => {
-      failure = new Error('浏览器编码失败，请缩小范围或使用 Mac 版。')
+      failure = new Error('视频编码失败，请缩小范围或降低分辨率。')
     }
     record.start(1000)
     const start = performance.now()
+    if (audio && target) {
+      const at = audio.currentTime
+      for (const [index, clip] of tracks.entries()) {
+        if (!clip) continue
+        const sound = audio.createBufferSource()
+        sound.buffer = clip
+        sound.playbackRate.value = rate
+        sound.connect(target)
+        sound.start(at + times[index].start / 1000)
+      }
+    }
     const pause = async (ms: number) => new Promise<void>((done) => setTimeout(done, ms))
     let previous: HTMLImageElement | undefined
     for (let i = 0; i < pages.length; i++) {
@@ -151,7 +187,7 @@ async function browser(
     await finish
     if (failure) throw failure
     signal.throwIfAborted()
-    if (!size) throw new Error('浏览器没有录制到画面，请改用 Mac 版。')
+    if (!size) throw new Error('没有录制到画面，请保持应用在前台。')
     const data = await new Blob(chunks, { type: mime }).arrayBuffer()
     signal.throwIfAborted()
     const saved = await download(name, new Uint8Array(data), mime)
@@ -159,6 +195,7 @@ async function browser(
   } finally {
     if (recorder && recorder.state !== 'inactive') recorder.stop()
     stream.getTracks().forEach((t) => t.stop())
+    if (audio) void audio.close()
     canvas.width = canvas.height = 1
   }
 }

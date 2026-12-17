@@ -1,5 +1,5 @@
 import { editor as e } from '../core/editor'
-import { macApp, native, type NativeFile } from './bridge'
+import { desktopApp, windowsApp, native, type NativeFile } from './bridge'
 import { flush } from './library'
 import { openNative, openDialog, save } from './files'
 
@@ -8,7 +8,7 @@ function editing() {
   return focus instanceof HTMLElement && (focus.isContentEditable || focus.matches('input,textarea,select'))
 }
 export async function installDesktop() {
-  if (!macApp) return
+  if (!desktopApp) return
   window.zhituNative = async (name, payload) => {
     if (name === 'flush') {
       if (editing()) (document.activeElement as HTMLElement).blur()
@@ -16,6 +16,7 @@ export async function installDesktop() {
       return e.get().saved !== 'error'
     }
     if (name === 'file' && payload) {
+      if (e.get().modal || e.get().presenting) return false
       try {
         await openNative(payload)
         return true
@@ -108,10 +109,13 @@ export async function installDesktop() {
     }
     return true
   }
+  window.zhituWindows?.connect(window.zhituNative, (key, piece) => window.zhituModelChunk?.(key, piece))
   try {
     const start = await native<NativeFile | null>('ready')
     if (start) await openNative(start)
   } catch (error) {
     e.error(error)
+  } finally {
+    if (windowsApp) void native('opened').catch(e.error)
   }
 }

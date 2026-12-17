@@ -6,7 +6,7 @@ import { setRoutes, type Routing } from '../view/relations'
 import { drawSVG } from './render'
 import { toBase64 } from './assets'
 import { assetPath, fileBytes, importAsset, fromBase64 } from './assets'
-import { chooseFile, download, native, macApp, openLink, type NativeFile } from './bridge'
+import { chooseFile, download, native, macApp, desktopApp, openLink, type NativeFile } from './bridge'
 import { FILE_LIMIT, utf8 } from './archive'
 import { markdown, plainText, readDocument, taskCsv, writeOutline } from './text'
 import { writeXmind } from './xmind'
@@ -74,7 +74,7 @@ export async function openNative(f: NativeFile) {
   await openBytes(f.name, fromBase64(f.data), f.token)
 }
 export function openDialog() {
-  if (macApp)
+  if (desktopApp)
     void native<NativeFile | null>('open')
       .then((f) => f && openNative(f))
       .catch(e.error)
@@ -279,7 +279,7 @@ export async function exportFile(opts: ExportOptions) {
   const result = await download(name, data, types[fmt], token)
   if (!result) return false
   if (saving && result.token && key === e.get().key) activeFile = { key, token: result.token, name: doc.name }
-  e.notify((macApp ? '已保存 ' : '已开始下载 ') + result.name)
+  e.notify((desktopApp ? '已保存 ' : '已开始下载 ') + result.name)
   return true
 }
 let writing = false
