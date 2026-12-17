@@ -162,6 +162,7 @@ jobs:
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
+          go test windows/agent.go windows/agent_test.go
           node --test tests/windows/host.test.cjs
           npm test -- --maxWorkers=2 --testTimeout=30000
 
