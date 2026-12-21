@@ -271,7 +271,7 @@ base64 -i "/本机路径/AuthKey_XXXXXXXXXX.p8" | tr -d '\n' | pbcopy
 
 #### 4. 试跑签名和公证
 
-进入 [构建枝图安装包](https://github.com/xiao8Git/my-xmind/actions/workflows/build.yml)，选择 **Run workflow → main**，勾选「仅在 main 上测试 Developer ID 签名和 Apple 公证，不发布」。这会真实提交给 Apple。成功后下载 `Zhitu-版本号-macOS-notarized`，不会创建标签或修改现有 Release。普通构建和拉取请求不接触签名凭据。
+进入 [构建枝图安装包](https://github.com/xiao8Git/my-xmind/actions/workflows/build.yml)，选择 **Run workflow → main**，勾选「仅在 main 上测试 Developer ID 签名和 Apple 公证，不发布」。这会真实提交给 Apple。若 GitHub 提示 macOS ARM 运行器容量不足，可在上一次任务结束后重新手动启动，同时勾选「使用 Intel 运行器构建 macOS 通用版」。编译和签名将使用标准的 `macos-26-intel` 运行器，应用仍支持 Apple 芯片和 Intel。成功后下载 `Zhitu-版本号-macOS-notarized`，不会创建标签或修改现有 Release。普通构建和拉取请求不接触签名凭据。
 
 正式签名在独立的 macOS 运行器上完成。签名步骤把私钥导入临时钥匙串，依次签署三个辅助程序和主应用，启用强化运行时和安全时间戳。按 [Apple 公证流程](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)，先提交应用 ZIP，将通过公证的票据附加到应用，再重新生成 ZIP 和 DMG，单独签名、公证 DMG 并附加票据。每次提交等待最多 30 分钟。失败时可在任务日志中查看公证编号及 Apple 返回的问题。脚本退出时清理临时钥匙串和凭据。
 
