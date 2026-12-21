@@ -8,6 +8,25 @@ record() { echo "$*" >> actions; }
 case "$(basename "$0")" in
   security)
     case "$1" in
+      list-keychains)
+        [[ "$2" == -d && "$3" == user ]]
+        first='/Users/test/Library/Keychains/login.keychain-db'
+        second='/Users/test/Library/Keychains/Extra Keychain.keychain-db'
+        if [[ $# == 3 ]]; then
+          printf '    "%s"\n' "$first" "$second"
+        else
+          [[ "$4" == -s && "$5" == "$first" && "$6" == "$second" ]]
+          if [[ $# == 7 ]]; then
+            [[ -f "$7" && "$7" == "$RUNNER_TEMP"/zhitu-sign.*/zhitu.keychain-db ]]
+            printf '%s' "$7" > active-keychain
+            record activate
+            [[ "$TEST_CASE" != search-failure ]]
+          else
+            [[ $# == 6 ]]
+            rm -f active-keychain
+            record restore
+          fi
+        fi ;;
       create-keychain) touch "$last"; record "$1" ;;
       set-keychain-settings|unlock-keychain|set-key-partition-list) test -f "$last" ;;
       import)
@@ -23,12 +42,13 @@ case "$(basename "$0")" in
         if [[ "$TEST_CASE" == two-identities ]]; then
           echo "  3) 3333333333333333333333333333333333333333 \"Developer ID Application: Second ($team)\""
         fi ;;
-      delete-keychain) test -f "$last"; record "$1" ;;
+      delete-keychain) test -f "$last"; test ! -f active-keychain; record "$1" ;;
       *) exit 31 ;;
     esac ;;
   codesign)
     if [[ "$1" == --verify ]]; then exit 0; fi
     [[ "$*" == *'--timestamp'* && "$*" == *'--sign 1111111111111111111111111111111111111111'* ]]
+    [[ -f active-keychain && "$*" == *"--keychain $(cat active-keychain)"* ]]
     [[ "$*" != *'--deep'* ]]
     if [[ "$last" != *.dmg ]]; then [[ "$*" == *'--options runtime'* ]]; fi
     if [[ "$last" == *.app ]]; then [[ "$*" == *'--entitlements mac/Release.entitlements'* ]]; fi

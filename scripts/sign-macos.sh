@@ -49,9 +49,14 @@ dmg="$PWD/release/枝图.dmg"
 [[ -d "$app" && ! -L "$app" ]] || fail '未找到待签名的应用。'
 work="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/zhitu-sign.XXXXXXXX")"
 keychain="$work/zhitu.keychain-db"
+reset_search=(security list-keychains -d user -s)
+restore_search=false
 cleanup() {
   local result=$?
   trap - EXIT
+  if [[ "$restore_search" == true ]]; then
+    "${reset_search[@]}" >/dev/null || result=1
+  fi
   if [[ -f "$keychain" ]]; then
     security delete-keychain "$keychain" >/dev/null || result=1
   fi
@@ -65,8 +70,18 @@ trap 'exit 143' TERM HUP
 printf '%s' "$p12" | base64 -D > "$work/identity.p12" || fail '证书 Base64 无效。'
 unset p12
 [[ -s "$work/identity.p12" ]] || fail '证书文件为空。'
+# Even with codesign --keychain, macOS needs the signing keychain in the
+# user search list. Preserve each original path as a separate argument.
+security list-keychains -d user > "$work/original-keychains"
+keychain_line='^[[:space:]]*"(/[^"]+)"[[:space:]]*$'
+while IFS= read -r line; do
+  [[ "$line" =~ $keychain_line ]] || fail '无法读取原钥匙串搜索列表。'
+  reset_search+=("${BASH_REMATCH[1]}")
+done < "$work/original-keychains"
 kc_password="$(openssl rand -hex 32)"
 security create-keychain -p "$kc_password" "$keychain"
+restore_search=true
+"${reset_search[@]}" "$keychain"
 security set-keychain-settings -lut 7200 "$keychain"
 security unlock-keychain -p "$kc_password" "$keychain"
 security import "$work/identity.p12" -k "$keychain" -f pkcs12 -P "$p12_password" -x -T /usr/bin/codesign >/dev/null ||

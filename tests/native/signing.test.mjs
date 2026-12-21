@@ -67,7 +67,7 @@ function run(t, secrets, scenario = 'ok') {
   for (const value of Object.values(secrets))
     if (value) assert.ok(!log.includes(value), 'credential appeared in logs')
   assert.deepEqual(readdirSync(at('temp')), [], 'keychain or credentials left behind')
-  if (actions.includes('create-keychain')) assert.equal(actions.at(-1), 'delete-keychain')
+  if (actions.includes('create-keychain')) assert.deepEqual(actions.slice(-2), ['restore', 'delete-keychain'])
   return { status, log, actions, at }
 }
 test('missing, incomplete, ambiguous and malformed credentials fail before import', (t) => {
@@ -117,6 +117,7 @@ for (const [method, credentials] of [
       assert.equal(status, 0, log)
       assert.deepEqual(actions, [
         'create-keychain',
+        'activate',
         'import',
         method,
         'sign zhitu-speech',
@@ -131,6 +132,7 @@ for (const [method, credentials] of [
         'submit dmg',
         'staple dmg',
         'validate dmg',
+        'restore',
         'delete-keychain',
       ])
       execFileSync('/usr/bin/ditto', ['-x', '-k', at('release/枝图-macOS.zip'), at('unzipped')])
@@ -150,6 +152,7 @@ test('a temporarily unavailable ticket is retried before creating the disk image
 })
 
 for (const [scenario, last, forbidden] of [
+  ['search-failure', 'activate', 'import'],
   ['wrong-team', 'import', 'api'],
   ['two-identities', 'import', 'api'],
   ['incorrect-password', 'import', 'api'],
@@ -165,7 +168,7 @@ for (const [scenario, last, forbidden] of [
   test(scenario + ' stops publication and removes sensitive files', (t) => {
     const { status, actions, log } = run(t, { ...common, ...api }, scenario)
     assert.notEqual(status, 0)
-    assert.equal(actions.at(-2), last, log)
+    assert.equal(actions.at(-3), last, log)
     assert.ok(!actions.includes(forbidden))
     assert.ok(!log.includes('均已通过 Apple 公证并附加票据'))
     if (last === 'log') assert.match(log, /Invalid signature/)
