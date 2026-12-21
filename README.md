@@ -9,7 +9,7 @@
 - **Windows 安装版** 支持 Windows 10 版本 2004 及以上和 Windows 11 的 x64 电脑。运行 `Zhitu-Windows-x64-Setup.exe`，默认安装在当前账户的 `%LOCALAPPDATA%\Programs\Zhitu`，可从开始菜单打开。无需管理员权限。可用「打开方式」打开 `.xmind` 文件，原来的默认应用会保留。安装程序尚未使用 Authenticode 签名，Windows 可能提示未知发布者。请从项目发布页下载并核对 SHA-256。
 - **Windows 免安装版** 把 `Zhitu-Windows-x64-Portable.zip` 完整解压到独立文件夹，运行 `Zhitu.exe`。保留旁边的文件和 `resources` 目录。两种 Windows 版本都带有使用手册、示例导图和本机语音转写模型，使用当前账户的同一份设置和草稿。
 
-- **Mac** 打开 `release/枝图.app`，也可以将它复制到「应用程序」。适配 macOS 13 及以上，包含 Apple 芯片和 Intel 两套二进制。当前构建使用本地临时签名，未经过 Apple 公证。跨机器分发时系统可能限制启动，此时可用离线网页版。
+- **Mac** 打开 `release/枝图.app`，也可以将它复制到「应用程序」。适配 macOS 13 及以上，包含 Apple 芯片和 Intel 两套二进制。各版本的签名和 Apple 公证状态见对应的发布说明。普通开发构建使用临时签名，系统可能限制启动，此时可用离线网页版。
 - **安装与分发** 在 Mac 上打开 `release/枝图.dmg`，可将应用拖入「应用程序」。压缩文件 `release/枝图-macOS.zip` 仅包含应用，`release/枝图-离线版.zip` 则包含单文件网页版、手册、示例和第三方许可。
 - **离线网页版** 用较新的 Chrome、Edge、Safari 或 Firefox 打开 `release/枝图.html`。编辑器、文件转换组件、公式排版和字体资源已内嵌。无需安装开发工具或运行服务器。浏览器对本地文件的存储、录音、下载和快捷键支持有所不同。
 - **试用文件** `release/读书会示例.xmind` 和 `release/读书会示例-XMind8.xmind` 的内容相同。包含三张画布、内部跳转、任务、备注、图片、附件、标注、外框、概要和联系线。
@@ -226,11 +226,56 @@ folder="$HOME/Documents/导图"
 
 ### GitHub Actions 与安装包
 
-推送到 `main`、向 `main` 提交拉取请求，或在 [Actions](https://github.com/xiao8Git/my-xmind/actions/workflows/build.yml) 手动启动工作流，会并行启动 Windows 和 macOS 两个任务。Windows 任务编译 x64 应用，制作 EXE 和 ZIP，在临时环境中验证文件回存、安装、文件关联、启动、重装、卸载和草稿保留。Mac 任务运行回归测试，编译通用应用，并核对 DMG、Mac ZIP 和离线网页版。构建会下载公开的语音模型并校验 SHA-256，无需 AI 服务密钥或 Apple 开发者证书。对话模型实测和麦克风测试留在本机进行。
+推送到 `main`、向 `main` 提交拉取请求，或在 [Actions](https://github.com/xiao8Git/my-xmind/actions/workflows/build.yml) 手动启动工作流，会并行启动 Windows 和 macOS 两个任务。Windows 任务编译 x64 应用，制作 EXE 和 ZIP，在临时环境中验证文件回存、安装、文件关联、启动、重装、卸载和草稿保留。Mac 任务运行回归测试，编译通用应用，并核对 DMG、Mac ZIP 和离线网页版。构建会下载公开的语音模型并校验 SHA-256。普通构建无需 AI 服务密钥或 Apple 开发者证书。对话模型实测和麦克风测试留在本机进行。
 
-登录 GitHub 后可在成功运行的摘要中下载产物，保留 14 天。发布版可从 [Releases](https://github.com/xiao8Git/my-xmind/releases) 直接下载。Mac 安装包使用临时签名，未经 Apple 公证。Windows 安装包未签名，可在 PowerShell 运行 `Get-FileHash .\Zhitu-Windows-x64-Setup.exe -Algorithm SHA256`。Mac 上可运行 `shasum -a 256 Zhitu-macOS-universal.dmg` 并与同一版本的 `SHA256SUMS.txt` 比对。
+登录 GitHub 后可在成功运行的摘要中下载产物，保留 14 天。发布版可从 [Releases](https://github.com/xiao8Git/my-xmind/releases) 直接下载。v1.6.1 及更早的 Mac 安装包使用临时签名，未经 Apple 公证。Windows 安装包未签名，可在 PowerShell 运行 `Get-FileHash .\Zhitu-Windows-x64-Setup.exe -Algorithm SHA256`。Mac 上可运行 `shasum -a 256 Zhitu-macOS-universal.dmg` 并与同一版本的 `SHA256SUMS.txt` 比对。
 
-发布时先同步 `package.json`、锁文件与 `mac/Info.plist` 中的版本号，在验证过的提交上创建并推送对应的 `v主版本.次版本.修订号` 标签。只有标签推送会触发发布。工作流会验证标签和应用版本，在两个平台都通过后，再由独立任务核对六份文件的校验和，然后创建 GitHub Release。普通提交、拉取请求和手动运行只生成构建产物。
+发布时先同步 `package.json`、锁文件与 `mac/Info.plist` 中的版本号，在验证过的提交上创建并推送对应的 `v主版本.次版本.修订号` 标签。只有标签推送会触发发布。工作流会验证标签和应用版本，在 Mac 签名、公证和 Windows 构建均通过后，再由独立任务核对六份文件的校验和，然后创建 GitHub Release。普通提交、拉取请求和手动运行只生成构建产物。
+
+### Mac 正式签名与 Apple 公证
+
+#### 1. 导出签名证书和私钥
+
+请使用有效的 Apple Developer Program 团队。若没有证书，请由账户持有人按 [Apple 的 Developer ID 指南](https://developer.apple.com/help/account/certificates/create-developer-id-certificates/)申请 **Developer ID Application**。在生成证书签名请求的 Mac 上安装下载的 `.cer`，到「钥匙串访问 → 我的证书」展开证书，确认下面有私钥。将证书和私钥一起导出为加密的 `.p12`，设置独立的导出密码。只有 `.cer` 无法签名。当前应用使用 `app.zhitu.mindmap`，通过 DMG 和 ZIP 在商店外分发，无需 Developer ID Installer 证书或描述文件。
+
+#### 2. 在 GitHub 保存签名凭据
+
+在 [Settings → Environments](https://github.com/xiao8Git/my-xmind/settings/environments) 创建 `macos-signing`，用 **Environment secrets** 保存下表的值。建议在 [部署保护规则](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)中分别允许分支 `main` 和标签 `v*`，限制谁能创建发布标签，条件允许时启用人工审核。请将证书和密钥保存在项目目录外，勿粘贴到聊天、源码、工作流输入或构建日志。
+
+| 必填 Secret | 填写内容 |
+| --- | --- |
+| `MACOS_CERTIFICATE_P12_BASE64` | 上述 `.p12` 文件的 Base64 文本，包含一份有效的 Developer ID Application 签名身份 |
+| `MACOS_CERTIFICATE_PASSWORD` | 导出这份 `.p12` 时设置的密码 |
+| `APPLE_TEAM_ID` | 证书名称末尾括号中的 10 位 [Team ID](https://developer.apple.com/help/glossary/team-id/)，也可在开发者账户的会员资料中查看 |
+
+#### 3. 另选一组公证凭据
+
+两组同时存在、必填项缺失或证书与团队不匹配都会使签名任务停止。切换方式时先删除另一组的 Secrets。
+
+| 公证方式 | Secret | 填写内容 |
+| --- | --- | --- |
+| 团队 API 密钥 | `APPLE_API_KEY_P8_BASE64` | 同一团队的 App Store Connect API 私钥 `AuthKey_….p8` 的 Base64 文本 |
+| 团队 API 密钥 | `APPLE_API_KEY_ID` | 该密钥的 Key ID |
+| 团队 API 密钥 | `APPLE_API_ISSUER_ID` | 该团队的 Issuer ID，格式为 UUID，和 Team ID 不同 |
+| Apple 账户 | `APPLE_ID` | 有权为该团队提交公证的 Apple 账户邮箱 |
+| Apple 账户 | `APPLE_APP_SPECIFIC_PASSWORD` | 在 [Apple 账户](https://account.apple.com/)的「登录和安全」中生成的[专用密码](https://support.apple.com/zh-cn/102654)，请勿使用账户登录密码 |
+
+团队 API 密钥位于 App Store Connect 的「用户和访问 → 集成 → App Store Connect API → 团队密钥」。请使用[团队密钥](https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-api/)并妥善备份只能下载一次的私钥。使用 Apple 账户方式时需开启双重认证，可省去 `.p8`。
+
+在 Mac 上替换下面的文件路径，每次只运行对应的一行，然后把剪贴板内容粘贴到对应的 Secret。第一行用于证书，第二行仅用于团队 API 密钥。Base64 文本同样需要保密。
+
+```sh
+base64 -i "/本机路径/DeveloperID.p12" | tr -d '\n' | pbcopy
+base64 -i "/本机路径/AuthKey_XXXXXXXXXX.p8" | tr -d '\n' | pbcopy
+```
+
+#### 4. 试跑签名和公证
+
+进入 [构建枝图安装包](https://github.com/xiao8Git/my-xmind/actions/workflows/build.yml)，选择 **Run workflow → main**，勾选「仅在 main 上测试 Developer ID 签名和 Apple 公证，不发布」。这会真实提交给 Apple。成功后下载 `Zhitu-版本号-macOS-notarized`，不会创建标签或修改现有 Release。普通构建和拉取请求不接触签名凭据。
+
+正式签名在独立的 macOS 运行器上完成。签名步骤把私钥导入临时钥匙串，依次签署三个辅助程序和主应用，启用强化运行时和安全时间戳。按 [Apple 公证流程](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)，先提交应用 ZIP，将通过公证的票据附加到应用，再重新生成 ZIP 和 DMG，单独签名、公证 DMG 并附加票据。每次提交等待最多 30 分钟。失败时可在任务日志中查看公证编号及 Apple 返回的问题。脚本退出时清理临时钥匙串和凭据。
+
+工作流验证 Gatekeeper、DMG 签名以及两种安装包内的应用签名和票据，最后重新计算 SHA-256。推送版本标签时若缺少凭据、签名或公证未通过，将停止本次 GitHub Release，Windows 构建产物仍可从成功的 Windows 任务下载。
 
 ### Windows 构建
 
@@ -264,6 +309,7 @@ npm run dev
 | `npm run test:layouts` | 创建主题、分段文字和各类结构的互测样本，检查几何位置、静态 SVG 和归档 |
 | `npm run test:ai` | 可选测试。用虚构材料连接本机 1234 端口已加载的 LM Studio 模型，验证问答、改图、查重、排序、改期、字幕、翻译、分组、计划及生成插画 |
 | `npm run test:agent` | 生成 Mac 应用后，在图形会话中验证本机命令行、MCP 读写、只读限制、版本检查、两种导图格式及并发创建同名文件 |
+| `npm run test:signing` | 在 Mac 上用模拟凭据离线验证签名顺序、公证失败处理和临时凭据清理 |
 | `npm run test:room` | 使用 Go 竞态检测器测试内置协作服务 |
 | `npm run test:browser` | 在执行 `npm run build` 后，使用隔离、断网的 Chrome 测试单文件网页版、PDF 提取、字幕成图、模拟视频服务、分支合并、贴纸、任务适配副本、改期和原格式撤销、导出视频及字幕。可通过 `ZHITU_CHROME` 指定 Chrome 程序位置 |
 | `npm run test:e2e` | 在 Mac 图形会话中构建隔离测试应用，验证原生打开、保存、重新读取、草稿、AI 预览、本机识字、PDF、合成音频转写、草图、贴纸、去背景、MP4 配音和协作连接 |

@@ -7,10 +7,14 @@ mkdir -p .cache release
 stage="$(mktemp -d "$PWD/.cache/source.XXXXXX")"
 name="zhitu-$(node -p 'require("./package.json").version')"
 mkdir "$stage/$name"
-cp -R .github .gitignore .prettierrc.json README.md package.json package-lock.json index.html \
-  vite.config.ts tsconfig.json src tests mac collab scripts "$stage/$name/"
-mkdir "$stage/$name/windows"
-cp -R windows/app windows/package*.json windows/*.mjs windows/*.iss windows/*.ico windows/*.cpp windows/*.go windows/*.ps1 "$stage/$name/windows/"
+# Also protect non-Git source trees. Never copy credentials to the staging area.
+tar -cf - --exclude='.env*' --exclude='*.[pP]12*' --exclude='*.[pP]8*' --exclude='*.[pP][fF][xX]*' \
+  --exclude='*.certSigningRequest' --exclude='*.mobileprovision' --exclude='*.provisionprofile' \
+  --exclude='*.[kK][eE][yY]' --exclude='*.[pP][eE][mM]' --exclude='*.keychain*' \
+  .github .gitignore .prettierrc.json README.md package.json package-lock.json index.html \
+  vite.config.ts tsconfig.json src tests mac collab scripts windows/app windows/package*.json \
+  windows/*.mjs windows/*.iss windows/*.ico windows/*.cpp windows/*.go windows/*.ps1 |
+  tar -xf - -C "$stage/$name"
 (
   cd "$stage"
   zip -X -q -r source.zip "$name" -x '*.DS_Store' '*/._*' '*.log' '*/.env*'

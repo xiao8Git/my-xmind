@@ -9,8 +9,13 @@ playwright-report/
 .env
 .env.*
 !.env.example
-*.p12
-*.p8
+# Apple signing identities, keys, exported Base64 copies and temporary keychains
+*.[pP]12*
+*.[pP]8*
+*.[pP][fF][xX]*
 *.mobileprovision
-*.key
-*.pem
+*.provisionprofile
+*.certSigningRequest
+*.keychain*
+*.[kK][eE][yY]
+*.[pP][eE][mM]

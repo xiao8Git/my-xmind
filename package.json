@@ -13,6 +13,7 @@
     "bundle": "npm run build && npm run examples && node scripts/bundle.mjs",
     "release:mac": "npm run bundle && bash scripts/build-mac.sh && bash scripts/disk-image.sh",
     "release:windows": "pwsh -NoProfile -File windows/build.ps1",
+    "test:signing": "node --test tests/native/signing.test.mjs",
     "test:windows": "node --test tests/windows/host.test.cjs",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",

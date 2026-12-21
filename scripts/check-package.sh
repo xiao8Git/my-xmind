@@ -1,14 +1,33 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+case "${1:-}" in
+  "") notarized=false ;;
+  --notarized) notarized=true ;;
+  *) echo '用法：check-package.sh [--notarized]' >&2; exit 2 ;;
+esac
 mkdir -p .cache
 output="$(mktemp -d "$PWD/.cache/package-check.XXXXXX")"
 check_app(){
   app="$1/枝图.app"
-  codesign --verify --deep --strict "$app"
+  codesign --verify --deep --strict --all-architectures "$app"
+  if [[ "$notarized" == true ]]; then
+    xcrun stapler validate "$app"
+    spctl --assess --type execute --verbose=2 "$app"
+  fi
   for binary in "$app/Contents/MacOS/Zhitu" "$app/Contents/Helpers/zhitu-room" "$app/Contents/Helpers/zhitu-speech" "$app/Contents/Helpers/zhitu-agent"; do
     architectures="$(lipo -archs "$binary")"
     [[ " $architectures " == *" arm64 "* && " $architectures " == *" x86_64 "* ]]
+    if [[ "$notarized" == true ]]; then
+      for arch in arm64 x86_64; do
+        details="$(codesign --display --verbose=4 --arch "$arch" "$binary" 2>&1)"
+        [[ "$details" == *'Authority=Developer ID Application:'* &&
+           "$details" == *'Timestamp='* && "$details" == *'runtime)'* ]] || {
+          echo "签名、时间戳或强化运行时校验失败 $binary ($arch)" >&2
+          exit 1
+        }
+      done
+    fi
   done
   cmp "$app/Contents/Helpers/zhitu-speech" "release/枝图.app/Contents/Helpers/zhitu-speech"
   cmp "$app/Contents/Helpers/zhitu-agent" "release/枝图.app/Contents/Helpers/zhitu-agent"
@@ -22,6 +41,12 @@ check_app(){
 ditto -x -k "release/枝图-macOS.zip" "$output/app-zip"
 check_app "$output/app-zip"
 echo "Mac ZIP 内应用、协作服务、架构和签名均已核对。"
+if [[ "$notarized" == true ]]; then
+  codesign --verify --strict "release/枝图.dmg"
+  xcrun stapler validate "release/枝图.dmg"
+  spctl --assess --type open --context context:primary-signature --verbose=2 "release/枝图.dmg"
+  hdiutil verify -quiet "release/枝图.dmg"
+fi
 mountpoint="$output/disk"
 mkdir "$mountpoint"
 hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$mountpoint" "release/枝图.dmg"
