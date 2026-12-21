@@ -51,9 +51,13 @@ work="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/zhitu-sign.XXXXXXXX")"
 keychain="$work/zhitu.keychain-db"
 reset_search=(security list-keychains -d user -s)
 restore_search=false
+finished=false
 cleanup() {
   local result=$?
   trap - EXIT
+  # Bash 3.2 can report the previous command's zero status to EXIT when
+  # expansion fails under nounset. Require both tickets before success.
+  if [[ "$finished" != true && "$result" == 0 ]]; then result=1; fi
   if [[ "$restore_search" == true ]]; then
     "${reset_search[@]}" >/dev/null || result=1
   fi
@@ -119,7 +123,7 @@ notarize() {
   status="$(jq -r '.status // empty' "$work/result.json" 2>/dev/null || true)"
   [[ "$submission" =~ ^[a-fA-F0-9]{8}-([a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$ ]] ||
     fail "$label 未返回有效的公证提交编号，请检查上传或认证错误。"
-  echo "$label 公证编号 $submission，状态 ${status:-未知}。"
+  printf '%s 公证编号 %s，状态 %s。\n' "$label" "$submission" "${status:-未知}"
   if [[ $rc != 0 || "$status" != Accepted ]]; then
     if xcrun notarytool log "$submission" "$work/issues.json" "${notary_auth[@]}"; then
       jq -c '.issues[]? | {severity, path, architecture, message}' "$work/issues.json" >&2 || true
@@ -156,3 +160,4 @@ codesign "${sign[@]}" --identifier app.zhitu.mindmap.dmg "$dmg"
 codesign --verify --strict "$dmg"
 notarize "$dmg" "$dmg" 'DMG'
 echo '应用和磁盘映像均已通过 Apple 公证并附加票据。'
+finished=true

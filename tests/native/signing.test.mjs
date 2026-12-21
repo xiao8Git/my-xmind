@@ -33,7 +33,7 @@ const account = {
   APPLE_APP_SPECIFIC_PASSWORD: 'test-only-app-password',
 }
 
-function run(t, secrets, scenario = 'ok') {
+function run(t, secrets, scenario = 'ok', locale = 'en_US.UTF-8') {
   const dir = mkdtempSync(join(tmpdir(), 'zhitu signing '))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const at = (name) => join(dir, name)
@@ -56,6 +56,7 @@ function run(t, secrets, scenario = 'ok') {
       PATH: at('bin') + ':/usr/bin:/bin:/usr/sbin:/sbin',
       RUNNER_TEMP: at('temp'),
       TEST_CASE: scenario,
+      LC_ALL: locale,
       ...secrets,
     },
   })
@@ -106,15 +107,19 @@ test('copy formatting on a single Issuer ID is normalized before calling notaryt
   }
 })
 
-for (const [method, credentials] of [
-  ['api', api],
-  ['account', account],
+for (const [method, credentials, locale] of [
+  ['api', api, 'en_US.UTF-8'],
+  ['api', api, 'zh_CN.UTF-8'],
+  ['account', account, 'C'],
 ]) {
   test(
-    method + ' authentication signs nested code, staples the app before rebuilding ZIP and DMG, then staples DMG',
+    method + ' ' + locale + ' signs nested code, staples the app before rebuilding ZIP and DMG, then staples DMG',
     (t) => {
-      const { status, log, actions, at } = run(t, { ...common, ...credentials })
+      const { status, log, actions, at } = run(t, { ...common, ...credentials }, 'ok', locale)
       assert.equal(status, 0, log)
+      for (const name of ['应用', 'DMG'])
+        assert.ok(log.includes(name + ' 公证编号 00000000-0000-0000-0000-000000000001，状态 Accepted。'), log)
+      assert.ok(log.includes('均已通过 Apple 公证并附加票据'), log)
       assert.deepEqual(actions, [
         'create-keychain',
         'activate',
