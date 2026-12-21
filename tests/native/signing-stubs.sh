@@ -38,7 +38,7 @@ case "$(basename "$0")" in
       "notarytool store-credentials")
         [[ "$*" == *'--validate'* && "$*" == *'--keychain '* ]]
         if [[ "$*" == *'--key-id KEY1234567 --issuer '* ]]; then
-          [[ "$(cat "$8")" == test-auth-key ]]
+          [[ "$(cat "$8")" == test-auth-key && "$last" == 03012abc-1212-4aaa-bff1-123abc456def ]]
           record api
         else
           [[ "$*" == *'--apple-id tester@example.invalid --password test-only-app-password --team-id ABCDE12345'* ]]

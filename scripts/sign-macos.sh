@@ -25,7 +25,21 @@ unset APPLE_API_KEY_P8_BASE64 APPLE_API_KEY_ID APPLE_API_ISSUER_ID APPLE_ID APPL
 if [[ -n "$p8$key_id$issuer" ]]; then
   [[ -z "$apple_id$app_password" ]] || fail '公证凭据只能选一种，请移除多余的 Apple 账户或 API 密钥配置。'
   [[ -n "$p8" && "$key_id" =~ ^[A-Za-z0-9]{10,64}$ ]] || fail '请同时配置 APPLE_API_KEY_P8_BASE64 与 APPLE_API_KEY_ID。'
-  [[ "$issuer" =~ ^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$ ]] || fail '团队 API 密钥需要 UUID 格式的 APPLE_API_ISSUER_ID。'
+  # Normalize only one unambiguous identifier. Never log its value, or
+  # substitute a Team ID or Key ID when a team API key needs its issuer.
+  issuer="${issuer//[[:space:]]/}"
+  issuer="${issuer//：/:}"
+  case "$issuer" in
+    IssuerID:*|发行方ID:*|签发者ID:*|颁发者ID:*) issuer="${issuer#*:}" ;;
+  esac
+  case "$issuer" in
+    \"*\"|\'*\'|\{*\}) issuer="${issuer:1:${#issuer}-2}" ;;
+  esac
+  if [[ "$issuer" =~ ^[0-9a-fA-F]{32}$ ]]; then
+    issuer="${issuer:0:8}-${issuer:8:4}-${issuer:12:4}-${issuer:16:4}-${issuer:20:12}"
+  fi
+  [[ "$issuer" =~ ^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$ ]] ||
+    fail '请将 APPLE_API_ISSUER_ID 设为 App Store Connect「用户和访问 → 集成 → 团队密钥」顶部的发行方 ID（Issuer ID，格式 8-4-4-4-12）。'
 else
   [[ -n "$apple_id" && -n "$app_password" ]] || fail '请配置团队 API 密钥三项，或同时配置 APPLE_ID 和 APPLE_APP_SPECIFIC_PASSWORD。'
 fi

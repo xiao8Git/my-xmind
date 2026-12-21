@@ -77,6 +77,10 @@ test('missing, incomplete, ambiguous and malformed credentials fail before impor
     { ...common, APPLE_API_KEY_ID: api.APPLE_API_KEY_ID },
     { ...common, ...api, APPLE_TEAM_ID: 'bad-team' },
     { ...common, ...api, APPLE_API_ISSUER_ID: 'invalid' },
+    { ...common, ...api, APPLE_API_ISSUER_ID: common.APPLE_TEAM_ID },
+    { ...common, ...api, APPLE_API_ISSUER_ID: api.APPLE_API_KEY_ID },
+    { ...common, ...api, APPLE_API_ISSUER_ID: api.APPLE_API_ISSUER_ID + ' extra' },
+    { ...common, ...api, APPLE_API_ISSUER_ID: api.APPLE_API_ISSUER_ID.repeat(2) },
     { ...common, ...account, ...api },
     { ...common, ...account, APPLE_APP_SPECIFIC_PASSWORD: '' },
   ]) {
@@ -85,6 +89,23 @@ test('missing, incomplete, ambiguous and malformed credentials fail before impor
     assert.deepEqual(actions, [])
   }
 })
+test('copy formatting on a single Issuer ID is normalized before calling notarytool', (t) => {
+  const id = api.APPLE_API_ISSUER_ID
+  for (const input of [
+    '  ' + id + '\r\n',
+    '"' + id + '"',
+    '{' + id + '}',
+    id.replaceAll('-', ''),
+    'Issuer ID: ' + id,
+    '发行方 ID：' + id,
+  ]) {
+    const { status, log, actions } = run(t, { ...common, ...api, APPLE_API_ISSUER_ID: input })
+    assert.equal(status, 0, log)
+    assert.ok(actions.includes('api'))
+    assert.ok(!log.includes(id))
+  }
+})
+
 for (const [method, credentials] of [
   ['api', api],
   ['account', account],
