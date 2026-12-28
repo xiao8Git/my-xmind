@@ -141,7 +141,7 @@ notarize() {
 }
 
 # Sign nested code inside out. Only the GUI needs microphone access.
-for helper in "$app/Contents/Helpers"/zhitu-{speech,room,agent}; do
+for helper in "$app/Contents/Helpers"/zhitu-{speech,room,agent,update}; do
   codesign "${sign[@]}" --options runtime --identifier "app.zhitu.mindmap.$(basename "$helper")" "$helper"
   codesign --verify --strict --all-architectures "$helper"
 done

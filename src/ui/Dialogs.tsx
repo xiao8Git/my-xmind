@@ -1,4 +1,5 @@
 import { version } from '../../package.json'
+import { UpdatesDialog } from './Updates'
 import { VideoDialog } from './VideoDialog'
 import { mapVideo } from '../core/video'
 import { Manual } from './Manual'
@@ -26,6 +27,7 @@ import {
   LoaderCircle,
   Network,
   Plus,
+  RefreshCw,
   Search,
   Sparkles,
   Trash2,
@@ -685,6 +687,9 @@ function Help({ about = false }: { about?: boolean }) {
             <h2>枝图</h2>
             <small>本地思维导图编辑器 · {version}</small>
           </div>
+          <Button icon={RefreshCw} size={15} className="outline check-version" onClick={() => e.show('updates')}>
+            检查更新
+          </Button>
         </div>
         {!about && (
           <>
@@ -794,6 +799,8 @@ export function Dialogs({ extra }: { extra?: ReactNode }) {
     case 'help':
     case 'about':
       return <Help about={s.modal === 'about'} />
+    case 'updates':
+      return <UpdatesDialog />
     case 'confirm': {
       const c = s.confirm
       return c ? (

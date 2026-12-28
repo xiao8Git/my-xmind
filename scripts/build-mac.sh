@@ -27,6 +27,13 @@ else
   dest="$stage/枝图.app"
   flags+=(-O)
 fi
+version="$(plutil -extract CFBundleShortVersionString raw mac/Info.plist)"
+build_updater() {
+  # Use the system renamex_np(RENAME_SWAP) for atomic replacement on APFS.
+  (cd updater && GOARCH="$1" CGO_ENABLED=1 CC=clang CGO_CFLAGS="-mmacosx-version-min=13.0" \
+    CGO_LDFLAGS="-mmacosx-version-min=13.0" go build -trimpath \
+    -ldflags="-s -w -X main.buildVersion=$version" -o "../.cache/update-$1" .)
+}
 bash scripts/speech.sh
 node scripts/agent-page.mjs
 agent_sources=(mac/agent/*.swift .cache/agent/Version.swift)
@@ -47,6 +54,10 @@ if [[ "${1:-}" == "--check" ]]; then
   plutil -remove UTImportedTypeDeclarations "$contents/Info.plist"
   swiftc "${flags[@]}" -target "$(uname -m)-apple-macosx13.0" "${swift_sources[@]}" -o "$contents/MacOS/Zhitu"
   swiftc "${flags[@]}" -target "$(uname -m)-apple-macosx13.0" "${agent_sources[@]}" -o "$contents/Helpers/zhitu-agent"
+  arch="$(uname -m)"
+  if [[ "$arch" == "x86_64" ]]; then arch=amd64; fi
+  build_updater "$arch"
+  cp ".cache/update-$arch" "$contents/Helpers/zhitu-update"
   (cd collab && go build -trimpath -ldflags='-s -w' -o ../.cache/Check.app/Contents/Helpers/zhitu-room .)
 else
   for arch in arm64 x86_64; do
@@ -54,9 +65,11 @@ else
     swiftc "${flags[@]}" -target "$arch-apple-macosx13.0" "${agent_sources[@]}" -o ".cache/agent/zhitu-agent-$arch"
     goarch=$arch
     if [[ "$arch" == "x86_64" ]]; then goarch=amd64; fi
+    build_updater "$goarch"
     (cd collab && GOARCH="$goarch" go build -trimpath -ldflags='-s -w' -o "../.cache/room-$arch" .)
   done
   lipo -create .cache/Zhitu-arm64 .cache/Zhitu-x86_64 -output "$contents/MacOS/Zhitu"
+  lipo -create .cache/update-arm64 .cache/update-amd64 -output "$contents/Helpers/zhitu-update"
   lipo -create .cache/room-arm64 .cache/room-x86_64 -output "$contents/Helpers/zhitu-room"
   lipo -create .cache/agent/zhitu-agent-arm64 .cache/agent/zhitu-agent-x86_64 -output "$contents/Helpers/zhitu-agent"
 fi
@@ -64,6 +77,7 @@ plutil -lint "$contents/Info.plist"
 codesign --force --sign - "$contents/Helpers/zhitu-speech"
 codesign --force --sign - "$contents/Helpers/zhitu-room"
 codesign --force --sign - "$contents/Helpers/zhitu-agent"
+codesign --force --sign - "$contents/Helpers/zhitu-update"
 codesign --force --sign - "$dest"
 codesign --verify --deep --strict "$dest"
 if [[ "${1:-}" != "--check" ]]; then

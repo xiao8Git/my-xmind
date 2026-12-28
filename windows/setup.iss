@@ -41,7 +41,9 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "..\.cache\windows\Zhitu\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\.cache\windows\Zhitu\*"; DestDir: "{app}"; Excludes: "*.xmind"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Preserve edits to examples across an update, including silent upgrades.
+Source: "..\.cache\windows\Zhitu\示例导图\*.xmind"; DestDir: "{app}\示例导图"; Flags: onlyifdoesntexist
 
 [Icons]
 Name: "{group}\枝图"; Filename: "{app}\Zhitu.exe"; AppUserModelID: "app.zhitu.mindmap"

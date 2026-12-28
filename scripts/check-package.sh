@@ -15,7 +15,7 @@ check_app(){
     xcrun stapler validate "$app"
     spctl --assess --type execute --verbose=2 "$app"
   fi
-  for binary in "$app/Contents/MacOS/Zhitu" "$app/Contents/Helpers/zhitu-room" "$app/Contents/Helpers/zhitu-speech" "$app/Contents/Helpers/zhitu-agent"; do
+  for binary in "$app/Contents/MacOS/Zhitu" "$app/Contents/Helpers/zhitu-room" "$app/Contents/Helpers/zhitu-speech" "$app/Contents/Helpers/zhitu-agent" "$app/Contents/Helpers/zhitu-update"; do
     architectures="$(lipo -archs "$binary")"
     [[ " $architectures " == *" arm64 "* && " $architectures " == *" x86_64 "* ]]
     if [[ "$notarized" == true ]]; then
@@ -29,6 +29,7 @@ check_app(){
       done
     fi
   done
+  cmp "$app/Contents/Helpers/zhitu-update" "release/枝图.app/Contents/Helpers/zhitu-update"
   cmp "$app/Contents/Helpers/zhitu-speech" "release/枝图.app/Contents/Helpers/zhitu-speech"
   cmp "$app/Contents/Helpers/zhitu-agent" "release/枝图.app/Contents/Helpers/zhitu-agent"
   cmp "$app/Contents/Resources/Agent.html" "release/枝图.app/Contents/Resources/Agent.html"

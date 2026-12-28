@@ -1,6 +1,8 @@
 import { editor as e } from '../core/editor'
-import { desktopApp, windowsApp, native, type NativeFile } from './bridge'
-import { flush } from './library'
+import { desktopApp, native, type NativeFile } from './bridge'
+import { flush, flushForUpdate } from './library'
+import { inCollaboration } from '../live/room'
+import { version } from '../../package.json'
 import { openNative, openDialog, save } from './files'
 
 function editing() {
@@ -10,6 +12,11 @@ function editing() {
 export async function installDesktop() {
   if (!desktopApp) return
   window.zhituNative = async (name, payload) => {
+    if (name === 'flushUpdate') {
+      if (e.get().modal !== 'updates' || inCollaboration()) return false
+      if (editing()) (document.activeElement as HTMLElement).blur()
+      return (await flushForUpdate()) && e.get().modal === 'updates' && !inCollaboration()
+    }
     if (name === 'flush') {
       if (editing()) (document.activeElement as HTMLElement).blur()
       await flush()
@@ -58,6 +65,10 @@ export async function installDesktop() {
         break
       case 'export':
         e.show('export')
+        break
+      case 'updates':
+        if (editing()) (document.activeElement as HTMLElement).blur()
+        e.show('updates')
         break
       case 'help':
         e.show('help')
@@ -109,13 +120,19 @@ export async function installDesktop() {
     }
     return true
   }
-  window.zhituWindows?.connect(window.zhituNative, (key, piece) => window.zhituModelChunk?.(key, piece))
+  window.zhituWindows?.connect(
+    window.zhituNative,
+    (key, piece) => window.zhituModelChunk?.(key, piece),
+    (key, event) => window.zhituUpdateProgress?.(key, event),
+  )
   try {
     const start = await native<NativeFile | null>('ready')
     if (start) await openNative(start)
   } catch (error) {
     e.error(error)
   } finally {
-    if (windowsApp) void native('opened').catch(e.error)
+    const notice = await native<string | null>('opened').catch(e.error)
+    if (notice === 'updated') e.notify('已更新至枝图 ' + version)
+    if (notice === 'failed') e.notify('更新未完成，请重新检查或从发布页手动安装。', true)
   }
 }

@@ -23,6 +23,8 @@ final class AppHost: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
   var ready = false
   var pendingURL: URL?
   var closing = false
+  var update: AppUpdate?
+  var applyingUpdate = false
   var page: URL!
   var operations = [String: Task<Void, Never>]()
   var titleWatch: NSKeyValueObservation?
@@ -80,7 +82,7 @@ final class AppHost: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
     return false
   }
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-    if !ready { return .terminateNow }
+    if applyingUpdate || !ready { return .terminateNow }
     if closing { return .terminateLater }
     closing = true
     let finish: (Bool) -> Void = { [weak self] successful in
@@ -102,6 +104,7 @@ final class AppHost: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
     return .terminateLater
   }
   func applicationWillTerminate(_ notification: Notification) {
+    update?.cancel()
     for operation in operations.values { operation.cancel() }
     room.stop()
   }
@@ -174,6 +177,7 @@ final class AppHost: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
   }
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
     ready = false
+    update?.cancel()
     for operation in operations.values { operation.cancel() }
     room.stop()
     problem("编辑进程已意外停止，将从最近的本机草稿重新打开。")
@@ -225,6 +229,18 @@ final class AppHost: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
         if let url = pendingURL {
           pendingURL = nil
           output = try documents.read(url)
+        }
+      case "opened":
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        if CommandLine.arguments.contains("--zhitu-updated=" + version) { output = "updated" }
+        if CommandLine.arguments.contains("--zhitu-update-failed") { output = "failed" }
+      case "checkUpdates", "installUpdate":
+        try beginUpdate(request, installing: action == "installUpdate", reply: replyHandler)
+        return
+      case "cancelUpdate":
+        if let pending = update, pending.requestID == requestID {
+          pending.cancel()
+          update = nil
         }
       case "open": output = try documents.open()
       case "agentFolder":

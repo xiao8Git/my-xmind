@@ -128,6 +128,7 @@ for (const [method, credentials, locale] of [
         'sign zhitu-speech',
         'sign zhitu-room',
         'sign zhitu-agent',
+        'sign zhitu-update',
         'sign 枝图.app',
         'submit zip',
         'staple app',

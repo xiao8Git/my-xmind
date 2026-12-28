@@ -87,6 +87,13 @@ if ((Get-ChildItem -LiteralPath "$installed\示例导图" -Filter '*.xmind').Cou
 Write-Host "PASS Installed and portable packages match ($($files.Count) files)."
 Test-ZhituLaunch "$installed\Zhitu.exe" 'tests\fixtures\official.xmind' '窗口示例 A'
 $originalDraft = @(Get-ChildItem "$profilePath\Drafts" -Filter '*.draft')[0].FullName
+# Simulate an edited sample and an unrelated map alongside the installation.
+$edited = (Get-ChildItem -LiteralPath "$installed\示例导图" -Filter '*.xmind')[0].FullName
+$ownMap = Join-Path $installed '个人导图.xmind'
+Copy-Item -LiteralPath 'tests\fixtures\legacy.xmind' -Destination $edited -Force
+Copy-Item -LiteralPath 'tests\fixtures\official.xmind' -Destination $ownMap
+$editedHash = (Get-FileHash -LiteralPath $edited).Hash
+$ownHash = (Get-FileHash -LiteralPath $ownMap).Hash
 # Give the disposable VM an existing application for the upgrade test.
 # Never replace an existing preference or a Windows UserChoice entry.
 if ($before -eq '<absent>') {
@@ -96,6 +103,10 @@ if ($before -eq '<absent>') {
   if ($before -ne $otherHandler) { throw 'Cannot initialize association fixture.' }
 }
 Install-Zhitu
+if ((Get-FileHash -LiteralPath $edited).Hash -ne $editedHash -or (Get-FileHash -LiteralPath $ownMap).Hash -ne $ownHash) {
+  throw 'An upgrade overwrote a user map.'
+}
+Write-Host 'PASS Upgrade preserved edited examples and unrelated maps.'
 if (!(Test-Path -LiteralPath $originalDraft)) {throw 'Reinstall removed user data.'}
 Test-ZhituLaunch "$portable\Zhitu\Zhitu.exe" 'tests\fixtures\legacy.xmind' '旧版示例 B'
 node tests/native/agent.mjs "$installed\resources\zhitu-agent.exe"

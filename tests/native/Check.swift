@@ -892,6 +892,28 @@ extension AppHost {
         let sample = output.appendingPathComponent("mac-test.xmind")
         try FileManager.default.copyItem(
           at: root.appendingPathComponent("tests/fixtures/official.xmind"), to: sample)
+        if ProcessInfo.processInfo.environment["ZHITU_CHECK_ONLY"] == "software-update" {
+          try await self.commandForTest("file", self.documents.read(sample))
+          try await self.commandForTest("updates")
+          let title = try await self.web.callAsyncJavaScript(
+            """
+            for (let i = 0; i < 300; i++) {
+              const title = document.querySelector('.update-heading h3')?.textContent
+              if (title && !title.includes('正在检查')) {
+                if (title.includes('无法检查')) throw Error(document.querySelector('.update-dialog [role=alert]')?.textContent)
+                return title
+              }
+              await new Promise(resolve => setTimeout(resolve,100))
+            }
+            throw Error('No response from native updater')
+            """, arguments: [:], in: nil, contentWorld: .page)
+          try await self.commandForTest("flushUpdate")
+          guard let result = title as? String, !result.isEmpty,
+            try self.drafts.list().contains(where: { $0["name"] as? String == "mac-test" })
+          else { throw Notice("Could not verify updater draft write") }
+          print("PASS • Native menu, live release check and draft flush.", result)
+          exit(0)
+        }
         if ProcessInfo.processInfo.environment["ZHITU_CHECK_ONLY"] == "movie" {
           try await self.commandForTest("file", self.documents.read(sample))
           try await self.checkPresentation(root, output, script: false)
@@ -952,6 +974,18 @@ extension AppHost {
         print("PASS • Apple Vision OCR and PDFKit local text extraction.")
         try await self.checkTranscription(output)
         try await self.checkMovie(output)
+        // An editor with a different modal open must not authorize a restart.
+        // Close the studio explicitly before the next workbook is opened.
+        let guarded = try await self.web.callAsyncJavaScript(
+          """
+          const studio = document.querySelector('.ai-studio')
+          if (!studio || (await window.zhituNative('flushUpdate')) !== false) return false
+          studio.querySelector('header [aria-label="关闭"]').click()
+          for (let i=0; i<40 && studio.isConnected; i++) await new Promise(r=>setTimeout(r,50))
+          return !studio.isConnected
+          """, arguments: [:], in: nil, contentWorld: .page)
+        guard guarded as? Bool == true else { throw Notice("Unexpected update authorization or studio state") }
+        print("PASS • The updater cannot restart an editing session outside the update dialog.")
         try await self.checkUpdates(root, output)
         try await self.checkStructure(root, output)
         let service = try self.room.start(lan: false)

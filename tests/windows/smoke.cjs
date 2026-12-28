@@ -57,6 +57,14 @@ async function test() {
   assert.equal(await evaluate("window.open('https://example.org')===null"), true)
   assert.equal(await evaluate("window.zhituWindows.postMessage({action:'run'}).then(()=>false,()=>true)"), true)
   assert.equal(await command('flush'), true)
+  assert.equal(await command('flushUpdate'), false)
+  assert.match(
+    await evaluate(
+      "window.zhituWindows.postMessage({action:'installUpdate',requestId:'a'.repeat(26),version:'new',digest:'x'}).then(()=>'',e=>e.message)",
+    ),
+    /更新版本或校验信息无效/,
+  )
+  console.log('PASS   Native update IPC rejects invalid versions and out-of-dialog restarts')
   assert.ok((await drafts.list()).some((v) => v.name === '项目 开始'))
   if (process.platform === 'win32') {
     // A one-second silent buffer must reach the native helper intact. It

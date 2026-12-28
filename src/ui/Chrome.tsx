@@ -55,6 +55,7 @@ import {
   Pencil,
   Plus,
   Redo2,
+  RefreshCw,
   Scan,
   Scissors,
   Search,
@@ -139,6 +140,7 @@ export function EditorHeader({ participants = 0 }: { participants?: number }) {
           {desktopApp && <Item icon={Cable} label="连接外部 AI 工具…" onClick={() => e.show('agentSetup')} />}
           <Item icon={Keyboard} label="快捷键" keys="?" onClick={shortcuts} />
           <Item icon={CircleHelp} label="使用帮助" onClick={() => e.show('help')} />
+          <Item icon={RefreshCw} label="检查更新…" onClick={() => e.show('updates')} />
         </Menu>
         <Menu
           trigger={
@@ -579,6 +581,7 @@ export function StatusBar({ mini, toggleMini }: { mini: boolean; toggleMini: () 
         <Menu align="end" trigger={<Button icon={CircleHelp} size={17} tip="帮助与快捷键" />}>
           <Item icon={Keyboard} label="快捷键" onClick={shortcuts} />
           <Item icon={CircleHelp} label="使用帮助" onClick={() => e.show('help')} />
+          <Item icon={RefreshCw} label="检查更新…" onClick={() => e.show('updates')} />
           <Item icon={FileText} label="关于枝图" onClick={() => e.show('about')} />
         </Menu>
       </div>

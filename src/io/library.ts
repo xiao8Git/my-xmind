@@ -138,6 +138,12 @@ export function flush() {
   if (data) queue = queue.then(() => persist(data))
   return queue
 }
+// Updating can restart the entire app. Protect other in-memory drafts too,
+// including a failed previous write after the user switched documents.
+export async function flushForUpdate() {
+  await flush()
+  return !pending && !memory.size && e.get().saved !== 'error' && e.get().saved !== 'saving'
+}
 export function schedule() {
   if (e.get().readonly) return
   if (pending && pending.key !== e.get().key) void flush()

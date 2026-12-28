@@ -1,0 +1,137 @@
+.help-title .check-version {
+  margin-left: auto;
+}
+.update-dialog .dialog-body {
+  padding-top: 14px;
+  gap: 18px;
+}
+.update-heading,
+.update-version,
+.update-details > div,
+.update-notice,
+.update-progress > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.update-heading {
+  gap: 14px;
+}
+.update-heading > div {
+  flex: 1;
+}
+.update-heading h3 {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--ink);
+  letter-spacing: 0;
+}
+.update-version {
+  margin-top: 3px;
+  color: #5a6981;
+  font-size: 13px;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+  gap: 6px;
+}
+.update-version strong,
+.update-link,
+.update-spinner,
+.update-progress strong {
+  color: var(--accent);
+}
+.update-platform {
+  font-size: 11px;
+  background: var(--sub);
+  padding: 1px 7px;
+  border-radius: 5px;
+}
+.update-details {
+  padding: 14px 16px;
+  background: var(--sub);
+  border-radius: 12px;
+}
+.update-details > div,
+.update-progress > div {
+  justify-content: space-between;
+  color: #61708a;
+  font-size: 12px;
+}
+.update-details b {
+  color: var(--ink);
+  font-size: 13px;
+}
+.update-details p {
+  margin-top: 9px;
+  max-height: min(164px, 22dvh);
+  white-space: pre-wrap;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.update-notice {
+  align-items: flex-start;
+  gap: 9px;
+}
+.update-trust {
+  display: block;
+  font-size: 12px;
+}
+.update-notice svg {
+  color: #16896f;
+  margin-top: 3px;
+}
+.update-link {
+  margin-right: auto;
+}
+.update-link:hover {
+  text-decoration: underline;
+}
+.update-progress progress {
+  display: block;
+  border: none;
+  width: 100%;
+  height: 7px;
+  margin-bottom: 9px;
+  border-radius: 8px;
+  background: var(--tint);
+  overflow: hidden;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.update-progress progress::-webkit-progress-bar {
+  background: var(--tint);
+}
+.update-progress progress::-webkit-progress-value {
+  background: var(--brand);
+  border-radius: 8px;
+  transition: width 150ms ease;
+}
+.update-progress progress::-moz-progress-bar {
+  background: var(--brand);
+}
+.update-progress > div {
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .update-spinner {
+    animation: update-spin 1.1s linear infinite;
+  }
+}
+@keyframes update-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (max-width: 450px) {
+  .update-dialog .dialog-actions {
+    flex-wrap: wrap;
+  }
+  .update-dialog .update-heading {
+    gap: 9px;
+  }
+  .help-title {
+    flex-wrap: wrap;
+  }
+}

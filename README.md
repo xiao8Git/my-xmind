@@ -19,6 +19,18 @@
 - **整理示例** `release/AI整理示例.xmind` 的第 1 张画布有多处重复标题。第 3 张画布是查重后生成的副本。可以对照「推荐书目」的配色、子主题和「复盘」联系线，第 2 张画布保留原内容。
 - **程序入口** 首次启动会看到「新品发布计划」。手册可从「使用帮助」→「查看完整使用手册」打开，可直接搜索“里程碑”“打印”等关键词。左上角蓝色图标是文件菜单。可从这里新建空白导图、使用内置模板或打开现有导图。
 
+### 检查更新与一键更新
+
+从 1.7.0 开始，点击左上角蓝色图标或右下角「帮助与快捷键」→「检查更新…」。也可以在「关于枝图」里检查，Mac 另有「枝图」→「检查更新…」菜单。1.6.1 及更早版本需要先手动安装一次新版。
+
+1. 枝图只在你主动检查时查询本项目的 [GitHub 正式版](https://github.com/xiao8Git/my-xmind/releases)。不会发送导图、草稿或模型密钥，也不会在启动时联网检查。草稿发布、预发布版和临时构建不参与更新。
+2. 有新版时，先查看版本号、更新说明和下载大小。桌面版点击「一键更新」后会下载并校验，下载中可取消。请先结束实时协作和正在运行的任务。校验通过后保存本机草稿，退出并重新打开应用。草稿写入失败时停止更新，请检查磁盘空间并另存重要导图。
+3. **Mac** 使用已公证的通用版 ZIP，核对当前签名团队、应用标识、目标版本和公证状态。若从磁盘映像运行、使用临时签名的开发版或没有替换权限，请手动下载 DMG，将枝图拖入「应用程序」。
+4. **Windows** 安装版沿用当前安装路径，免安装版在原文件夹更新。程序会比对 GitHub 发布文件摘要和同一版本的校验清单，Windows 包仍未使用 Authenticode 签名。个人导图和已编辑的同名示例会保留。
+5. **离线网页版** 可点击「下载离线版」，解压后打开新版「枝图.html」。浏览器无法替你改写本地 HTML，请先将重要草稿另存为 `.xmind`。
+
+如果 GitHub 暂时无法访问或下载中断，可以关闭更新窗口继续编辑，再选择「重新检查」。更新前会重新确认版本和文件，版本发生变化、校验不通过或版本更旧时不会安装。
+
 ### 第一次编辑
 
 1. 点右上角「打开」或将导图拖到画布。Windows 安装版和 Mac 版也可在文件管理器里选择「打开方式」→「枝图」。这不会主动改变已有的默认打开程序。
@@ -230,7 +242,7 @@ folder="$HOME/Documents/导图"
 
 登录 GitHub 后可在成功运行的摘要中下载产物，保留 14 天。发布版可从 [Releases](https://github.com/xiao8Git/my-xmind/releases) 直接下载。v1.6.1 及更早的 Mac 安装包使用临时签名，未经 Apple 公证。Windows 安装包未签名，可在 PowerShell 运行 `Get-FileHash .\Zhitu-Windows-x64-Setup.exe -Algorithm SHA256`。Mac 上可运行 `shasum -a 256 Zhitu-macOS-universal.dmg` 并与同一版本的 `SHA256SUMS.txt` 比对。
 
-发布时先同步 `package.json`、锁文件与 `mac/Info.plist` 中的版本号，在验证过的提交上创建并推送对应的 `v主版本.次版本.修订号` 标签。只有标签推送会触发发布。工作流会验证标签和应用版本，在 Mac 签名、公证和 Windows 构建均通过后，再由独立任务核对六份文件的校验和，然后创建 GitHub Release。普通提交、拉取请求和手动运行只生成构建产物。
+发布时先同步 `package.json`、锁文件与 `mac/Info.plist` 中的版本号，在 `CHANGELOG.md` 的 `## v主版本.次版本.修订号` 标题下填写更新说明，在验证过的提交上创建并推送对应的 `v主版本.次版本.修订号` 标签。只有标签推送会触发发布。工作流会验证标签和应用版本，在 Mac 签名、公证和 Windows 构建均通过后，再由独立任务核对六份文件的校验和，然后创建 GitHub Release。普通提交、拉取请求和手动运行只生成构建产物。
 
 ### Mac 正式签名与 Apple 公证
 
@@ -273,7 +285,7 @@ base64 -i "/本机路径/AuthKey_XXXXXXXXXX.p8" | tr -d '\n' | pbcopy
 
 进入 [构建枝图安装包](https://github.com/xiao8Git/my-xmind/actions/workflows/build.yml)，选择 **Run workflow → main**，勾选「仅在 main 上测试 Developer ID 签名和 Apple 公证，不发布」。这会真实提交给 Apple。若 GitHub 提示 macOS ARM 运行器容量不足，可在上一次任务结束后重新手动启动，同时勾选「使用 Intel 运行器构建 macOS 通用版」。编译和签名将使用标准的 `macos-26-intel` 运行器，应用仍支持 Apple 芯片和 Intel。成功后下载 `Zhitu-版本号-macOS-notarized`，不会创建标签或修改现有 Release。普通构建和拉取请求不接触签名凭据。
 
-正式签名在独立的 macOS 运行器上完成。签名步骤把私钥导入临时钥匙串，依次签署三个辅助程序和主应用，启用强化运行时和安全时间戳。按 [Apple 公证流程](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)，先提交应用 ZIP，将通过公证的票据附加到应用，再重新生成 ZIP 和 DMG，单独签名、公证 DMG 并附加票据。每次提交等待最多 30 分钟。失败时可在任务日志中查看公证编号及 Apple 返回的问题。脚本退出时清理临时钥匙串和凭据。
+正式签名在独立的 macOS 运行器上完成。签名步骤把私钥导入临时钥匙串，依次签署语音、协作、命令行、更新四个辅助程序和主应用，启用强化运行时和安全时间戳。按 [Apple 公证流程](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)，先提交应用 ZIP，将通过公证的票据附加到应用，再重新生成 ZIP 和 DMG，单独签名、公证 DMG 并附加票据。每次提交等待最多 30 分钟。失败时可在任务日志中查看公证编号及 Apple 返回的问题。脚本退出时清理临时钥匙串和凭据。
 
 工作流验证 Gatekeeper、DMG 签名以及两种安装包内的应用签名和票据，最后重新计算 SHA-256。推送版本标签时若缺少凭据、签名或公证未通过，将停止本次 GitHub Release，Windows 构建产物仍可从成功的 Windows 任务下载。
 
@@ -309,6 +321,7 @@ npm run dev
 | `npm run test:layouts` | 创建主题、分段文字和各类结构的互测样本，检查几何位置、静态 SVG 和归档 |
 | `npm run test:ai` | 可选测试。用虚构材料连接本机 1234 端口已加载的 LM Studio 模型，验证问答、改图、查重、排序、改期、字幕、翻译、分组、计划及生成插画 |
 | `npm run test:agent` | 生成 Mac 应用后，在图形会话中验证本机命令行、MCP 读写、只读限制、版本检查、两种导图格式及并发创建同名文件 |
+| `npm run test:updates` | 验证正式版来源、下载与校验、取消、安装授权、平台识别、文件替换及回退 |
 | `npm run test:signing` | 在 Mac 上用模拟凭据离线验证签名顺序、公证失败处理和临时凭据清理 |
 | `npm run test:room` | 使用 Go 竞态检测器测试内置协作服务 |
 | `npm run test:browser` | 在执行 `npm run build` 后，使用隔离、断网的 Chrome 测试单文件网页版、PDF 提取、字幕成图、模拟视频服务、分支合并、贴纸、任务适配副本、改期和原格式撤销、导出视频及字幕。可通过 `ZHITU_CHROME` 指定 Chrome 程序位置 |
@@ -320,6 +333,7 @@ npm run dev
 
 ### 项目与验证说明
 
+- `updater` 是使用 Go 标准库实现的更新程序。只接受本仓库正式版及固定名称的文件，下载时核对 HTTPS 来源、版本、大小、GitHub 提供的 SHA-256 和同版本的 `SHA256SUMS.txt`。桌面端通过专用管道授权重启。Mac 使用系统的 `renamex_np` 原子交换应用，Windows 安装版由 Inno Setup 升级，免安装版逐文件备份并在失败时恢复。运行 `ZHITU_TEST_RELEASE=1 npm run test:updates` 可额外检查真实发布页并校验一份临时离线包。
 - `src/core` 管理文档、命令、历史版本、主题风格和排期。`src/io` 负责文档读写、Office 转换、渲染、草稿及模型接入。`src/view` 和 `src/ui` 分别包含视图布局和操作界面。`src/live` 与 `collab` 实现多人协作。`mac` 提供原生应用外壳。
 - 新旧格式回归还使用了 [Xmind 官方嵌入式查看器](https://github.com/xmindltd/xmind-embed-viewer) 和 [XMind XML Python SDK](https://github.com/zhuifengshen/xmind) 的样本，许可见 `tests/fixtures/` 中的相应目录。
 - 文件互通以 [Xmind Generator](https://github.com/xmindltd/xmind-generator) 创建的测试文件和本机 Xmind 27.01.05089 打开结果为依据。可参考 [Xmind 数据模型](https://github.com/xmindltd/xmind-model) 与[旧版任务字段的使用示例](https://www.javatips.net/api/xmind-master/bundles/org.xmind.ui.imports/src/org/xmind/ui/internal/imports/mm/MindManagerImporter.java)。

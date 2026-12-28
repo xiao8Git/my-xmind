@@ -35,6 +35,7 @@ const files = [
   'Agent.html',
   'zhitu-room.exe',
   'zhitu-agent.exe',
+  'zhitu-update.exe',
   'zhitu-speech.exe',
   'zhitu-media.exe',
   'ggml-small-q5_1.bin',

@@ -6,6 +6,7 @@ const { app, BrowserWindow, ipcMain, protocol, session, shell, dialog, Menu } = 
 const { Documents, Drafts, supported } = require('./storage.cjs')
 const { Jobs, Room, model, article, remoteLink } = require('./services.cjs')
 const { media } = require('./media.cjs')
+const { Updates } = require('./updates.cjs')
 const root = 'zhitu://app/index.html'
 
 function register() {
@@ -207,6 +208,24 @@ async function start({ resources, initial, choose = dialogs, visible = true }) {
       void drain()
     }
   }
+  const canUpdate = () => !closing && !writing && !opening && !jobs.busy && !room.child
+  const updates = new Updates({
+    resources,
+    profile: app.getPath('userData'),
+    digest: app.isPackaged ? require('./integrity.json')['zhitu-update.exe'] : null,
+    progress: (id, event) => {
+      if (!contents.isDestroyed()) contents.send('zhitu:update', id, event)
+    },
+    flush: async () => {
+      if (!canUpdate()) throw Error('请等当前操作结束并退出协作后再更新。')
+      return (await command('flushUpdate')) && canUpdate()
+    },
+    quit: () => {
+      closed = true
+      win.close()
+    },
+  })
+  contents.on('render-process-gone', () => updates.cancel())
   async function handle(value) {
     const { action, key, requestId } = value
     switch (action) {
@@ -217,8 +236,18 @@ async function start({ resources, initial, choose = dialogs, visible = true }) {
       }
       case 'opened': {
         void drain()
+        if (process.argv.includes('--zhitu-updated=' + app.getVersion())) return 'updated'
+        if (process.argv.includes('--zhitu-update-failed')) return 'failed'
         return null
       }
+      case 'checkUpdates':
+      case 'installUpdate':
+        if (closing || !ready) throw Error('请稍后重试。')
+        if (action === 'installUpdate' && !canUpdate()) throw Error('请等当前操作结束并退出协作后再更新。')
+        return updates.run(value)
+      case 'cancelUpdate':
+        if (typeof requestId === 'string') updates.cancel(requestId)
+        return null
       case 'open': {
         const file = await pick.open()
         return file ? documents.read(file) : null
@@ -306,6 +335,7 @@ async function start({ resources, initial, choose = dialogs, visible = true }) {
     event.preventDefault()
     if (closing) return
     closing = true
+    updates.cancel()
     void (async () => {
       try {
         if (writing) {
@@ -332,6 +362,7 @@ async function start({ resources, initial, choose = dialogs, visible = true }) {
     })()
   })
   win.on('closed', () => {
+    updates.cancel()
     jobs.stop()
     room.stop()
     for (const finish of pending.values()) finish(false)

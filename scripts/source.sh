@@ -11,8 +11,8 @@ mkdir "$stage/$name"
 tar -cf - --exclude='.env*' --exclude='*.[pP]12*' --exclude='*.[pP]8*' --exclude='*.[pP][fF][xX]*' \
   --exclude='*.certSigningRequest' --exclude='*.mobileprovision' --exclude='*.provisionprofile' \
   --exclude='*.[kK][eE][yY]' --exclude='*.[pP][eE][mM]' --exclude='*.keychain*' \
-  .github .gitignore .prettierrc.json README.md package.json package-lock.json index.html \
-  vite.config.ts tsconfig.json src tests mac collab scripts windows/app windows/package*.json \
+  .github .gitignore .prettierrc.json README.md CHANGELOG.md package.json package-lock.json index.html \
+  vite.config.ts tsconfig.json src tests mac collab updater scripts windows/app windows/package*.json \
   windows/*.mjs windows/*.iss windows/*.ico windows/*.cpp windows/*.go windows/*.ps1 |
   tar -xf - -C "$stage/$name"
 (

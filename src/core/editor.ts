@@ -77,6 +77,7 @@ export type Modal =
   | 'collab'
   | 'link'
   | 'about'
+  | 'updates'
   | 'aiSetup'
   | 'agentSetup'
   | 'aiStudio'

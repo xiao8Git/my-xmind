@@ -77,6 +77,7 @@ jobs:
           npm test -- --maxWorkers=2 --testTimeout=30000
           npm run test:layouts
           npm run test:room
+          npm run test:updates
 
       # Only cache the public model. scripts/speech.sh verifies SHA-256
       # before using it, including on a cache hit.
@@ -286,7 +287,8 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           go test windows/agent.go windows/agent_test.go
-          node --test tests/windows/host.test.cjs
+          npm run test:updates
+          npm run test:windows
           npm test -- --maxWorkers=2 --testTimeout=30000
 
       - name: 缓存已校验的离线语音模型
@@ -298,6 +300,12 @@ jobs:
       - name: 编译原生组件并制作安装程序和 ZIP
         shell: pwsh
         run: ./windows/build.ps1
+
+      - name: 验证正式安装程序和免安装包可被更新程序识别
+        shell: pwsh
+        env:
+          ZHITU_WINDOWS_FIXTURE_VERSION: ${{ steps.version.outputs.version }}
+        run: npm run test:updates
 
       - name: 桌面窗口、文件回存及媒体测试
         shell: pwsh
@@ -346,6 +354,13 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: 读取当前版本的更新说明
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /CHANGELOG.md
+
       - name: 取回本次构建产物
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -364,7 +379,12 @@ jobs:
           tr -d '\r' < SHA256SUMS-Windows.txt >> SHA256SUMS.txt
           test "$(wc -l < SHA256SUMS.txt)" -eq 6
           sha256sum --check --strict SHA256SUMS.txt
-          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          awk -v heading="## $GITHUB_REF_NAME" '
+            /^## / { active = ($0 == heading); next }
+            active { print }
+          ' ../CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          cat >> "$RUNNER_TEMP/notes.md" <<'NOTES'
+
           **Windows 安装** 下载 `Zhitu-Windows-x64-Setup.exe` 后运行，或解压 `Zhitu-Windows-x64-Portable.zip`，打开其中的 `Zhitu.exe`。支持 Windows 10 版本 2004 及以上和 Windows 11 的 x64 电脑。安装程序未经 Authenticode 签名，系统可能提示未知发布者。
 
           **Mac 安装** 下载 `Zhitu-macOS-universal.dmg`，打开后将枝图拖入「应用程序」。支持 macOS 13 及以上的 Apple 芯片和 Intel 电脑。应用与 DMG 已使用 Developer ID Application 证书签名，通过 Apple 公证并附加票据。

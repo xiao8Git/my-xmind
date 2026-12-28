@@ -5,6 +5,9 @@ const { contextBridge, ipcRenderer } = require('electron')
 const actions = new Set([
   'ready',
   'opened',
+  'checkUpdates',
+  'installUpdate',
+  'cancelUpdate',
   'open',
   'save',
   'draftStore',
@@ -34,7 +37,7 @@ contextBridge.exposeInMainWorld('zhituWindows', {
     if (!result.ok) throw Error(result.message)
     return result.data
   },
-  connect(handle, onStream) {
+  connect(handle, onStream, onUpdate) {
     if (listening) return
     listening = true
     ipcRenderer.on('zhitu:command', async (_event, id, action, payload) => {
@@ -44,6 +47,7 @@ contextBridge.exposeInMainWorld('zhituWindows', {
       } catch {}
       ipcRenderer.send('zhitu:reply', id, ok === true)
     })
+    ipcRenderer.on('zhitu:update', (_event, id, event) => onUpdate?.(id, event))
     ipcRenderer.on('zhitu:piece', (_event, id, piece) => onStream(id, piece))
   },
 })

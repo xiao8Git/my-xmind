@@ -161,6 +161,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const colors = ['#495BE4', '#D64F84', '#157F82', '#B66327', '#7553BD', '#477A22', '#2478B8']
 let session: Live | undefined
 let closing: Promise<void> | undefined
+export const inCollaboration = () => !!session || !!closing || !!state.role || state.connection === 'connecting'
 class Live {
   private controller = new AbortController()
   private stop?: () => void

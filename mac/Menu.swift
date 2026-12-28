@@ -27,6 +27,7 @@ extension AppHost {
     app.addItem(
       withTitle: "关于枝图", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
       keyEquivalent: "")
+    add(app, "检查更新…", "updates")
     app.addItem(.separator())
     add(app, "AI 设置…", "ai", ",")
     app.addItem(.separator())
@@ -87,6 +88,8 @@ extension AppHost {
     add(help, "枝图快速入门", "help")
     add(help, "完整使用手册", "manual")
     add(help, "键盘快捷键", "keys", "/", [.command, .shift])
+    help.addItem(.separator())
+    add(help, "检查更新…", "updates")
     NSApp.helpMenu = help
     NSApp.mainMenu = main
   }

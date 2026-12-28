@@ -25,7 +25,7 @@ cmp mac/Info.plist "$app/Contents/Info.plist"
 cmp "$offline/枝图.html" "$app/Contents/Resources/index.html"
 cmp "$offline/第三方许可.txt" "$app/Contents/Resources/ThirdPartyNotices.txt"
 codesign --verify --deep --strict --all-architectures "$app"
-for binary in "$app/Contents/MacOS/Zhitu" "$app/Contents/Helpers"/zhitu-{agent,room,speech}; do
+for binary in "$app/Contents/MacOS/Zhitu" "$app/Contents/Helpers"/zhitu-{agent,room,speech,update}; do
   architectures="$(lipo -archs "$binary")"
   [[ " $architectures " == *" arm64 "* && " $architectures " == *" x86_64 "* ]]
 done

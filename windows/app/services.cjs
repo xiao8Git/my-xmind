@@ -218,6 +218,9 @@ class Room {
 
 class Jobs {
   #jobs = new Map()
+  get busy() {
+    return this.#jobs.size > 0
+  }
   cancel(id) {
     this.#jobs.get(id)?.abort()
   }

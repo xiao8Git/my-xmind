@@ -45,6 +45,10 @@ try {
   go build -trimpath -ldflags '-s -w' -o "$assets\zhitu-room.exe" .
 } finally { Pop-Location }
 go build -trimpath -ldflags '-s -w' -o "$assets\zhitu-agent.exe" .\windows\agent.go
+Push-Location updater
+try {
+  go build -trimpath -ldflags "-s -w -H=windowsgui -X main.buildVersion=$version" -o "$assets\zhitu-update.exe" .
+} finally { Pop-Location }
 
 $source = Join-Path $cache 'whisper.cpp'
 if (!(Test-Path "$source\.git")) {

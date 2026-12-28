@@ -65,6 +65,7 @@ if (cli) {
         'index.html',
         'zhitu-room.exe',
         'zhitu-agent.exe',
+        'zhitu-update.exe',
         'zhitu-media.exe',
         'zhitu-speech.exe',
       ])

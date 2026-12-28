@@ -6,6 +6,7 @@ export interface NativeFile {
   data: string
   token?: string
 }
+export type UpdateProgress = { stage: 'download'; percent?: number } | { stage: 'verify' }
 export interface Host {
   postMessage: (request: Record<string, unknown>) => Promise<unknown>
 }
@@ -15,9 +16,11 @@ declare global {
       connect: (
         command: (action: string, payload?: NativeFile) => Promise<boolean>,
         modelChunk: (request: string, piece: string) => void,
+        updateProgress: (request: string, event: UpdateProgress) => void,
       ) => void
     }
     webkit?: { messageHandlers?: { zhitu?: Host } }
+    zhituUpdateProgress?: (request: string, event: UpdateProgress) => void
     zhituNative?: (action: string, payload?: NativeFile) => Promise<boolean>
   }
 }
